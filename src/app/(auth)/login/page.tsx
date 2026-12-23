@@ -403,9 +403,6 @@ function LoginForm() {
             <p className="text-sm md:text-base text-gray-500">
               ¿Problemas para acceder? Contacte al administrador
             </p>
-            <p className="text-sm text-gray-400 mt-2">
-              Admin de emergencia: admin / admin123
-            </p>
           </div>
 
           {/* Stats */}
