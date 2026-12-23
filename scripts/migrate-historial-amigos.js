@@ -14,8 +14,14 @@ const admin = require('firebase-admin');
 const fs = require('fs');
 const path = require('path');
 
-const SERVICE_ACCOUNT_PATH = path.resolve(__dirname, '..', 'service-account.json');
-const serviceAccount = JSON.parse(fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8'));
+const SERVICE_ACCOUNT_PATH = path.resolve(
+  __dirname,
+  '..',
+  'service-account.json'
+);
+const serviceAccount = JSON.parse(
+  fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8')
+);
 
 admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
 const db = admin.firestore();
@@ -26,12 +32,17 @@ const execute = args.includes('--execute');
 
 if (!dryRun && !execute) {
   console.log('Modo: --dry-run (default)');
-  console.log('Para ejecutar: node scripts/migrate-historial-amigos.js --execute\n');
+  console.log(
+    'Para ejecutar: node scripts/migrate-historial-amigos.js --execute\n'
+  );
 }
 
 (async () => {
   try {
-    const snap = await db.collection('historial').orderBy('fecha', 'desc').get();
+    const snap = await db
+      .collection('historial')
+      .orderBy('fecha', 'desc')
+      .get();
     let updated = 0;
     let skipped = 0;
     let errors = 0;
@@ -50,7 +61,10 @@ if (!dryRun && !execute) {
       if (data.simpatizantes !== undefined && data.amigos === undefined) {
         newFields.amigos = data.simpatizantes;
       }
-      if (Array.isArray(data.simpatizantesAsistieron) && !data.amigosAsistieron) {
+      if (
+        Array.isArray(data.simpatizantesAsistieron) &&
+        !data.amigosAsistieron
+      ) {
         newFields.amigosAsistieron = data.simpatizantesAsistieron;
       }
 
@@ -60,10 +74,14 @@ if (!dryRun && !execute) {
       }
 
       if (dryRun) {
-        console.log(`[DRY-RUN] ${doc.id} (${data.fecha}) → amigos: ${newFields.amigos ?? '—'}, amigosAsistieron: ${newFields.amigosAsistieron?.length ?? 0} items`);
+        console.log(
+          `[DRY-RUN] ${doc.id} (${data.fecha}) → amigos: ${newFields.amigos ?? '—'}, amigosAsistieron: ${newFields.amigosAsistieron?.length ?? 0} items`
+        );
       } else {
         await doc.ref.update(newFields);
-        console.log(`✅ ${doc.id} (${data.fecha}) → amigos: ${newFields.amigos}, amigosAsistieron: ${newFields.amigosAsistieron?.length ?? 0} items`);
+        console.log(
+          `✅ ${doc.id} (${data.fecha}) → amigos: ${newFields.amigos}, amigosAsistieron: ${newFields.amigosAsistieron?.length ?? 0} items`
+        );
       }
       updated++;
     }
@@ -75,7 +93,9 @@ if (!dryRun && !execute) {
     console.log(`  Errores: ${errors}`);
 
     if (dryRun) {
-      console.log(`\n⚠️  DRY RUN — nada se modificó. Ejecutá con --execute para aplicar.`);
+      console.log(
+        `\n⚠️  DRY RUN — nada se modificó. Ejecutá con --execute para aplicar.`
+      );
     } else {
       console.log(`\n✅ Migración completada.`);
     }
