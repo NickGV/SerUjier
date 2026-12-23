@@ -23,16 +23,24 @@ const fs = require('fs');
 const path = require('path');
 
 // ─── Config ────────────────────────────────────────────────────────────────
-const SERVICE_ACCOUNT_PATH = path.resolve(__dirname, '..', 'service-account.json');
+const SERVICE_ACCOUNT_PATH = path.resolve(
+  __dirname,
+  '..',
+  'service-account.json'
+);
 
 if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
   console.error(`❌ No se encuentra ${SERVICE_ACCOUNT_PATH}`);
   console.error('   Ejecutá este comando para generarlo desde tu .env:');
-  console.error('   grep FIREBASE_SERVICE_ACCOUNT_BASE64 .env | cut -d= -f2- | base64 -d > service-account.json');
+  console.error(
+    '   grep FIREBASE_SERVICE_ACCOUNT_BASE64 .env | cut -d= -f2- | base64 -d > service-account.json'
+  );
   process.exit(1);
 }
 
-const serviceAccount = JSON.parse(fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8'));
+const serviceAccount = JSON.parse(
+  fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8')
+);
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
@@ -47,7 +55,8 @@ const getArg = (flag) => {
   return idx !== -1 ? args[idx + 1] : null;
 };
 
-const outputFile = getArg('--output') || `backup-${new Date().toISOString().slice(0, 10)}.json`;
+const outputFile =
+  getArg('--output') || `backup-${new Date().toISOString().slice(0, 10)}.json`;
 const collectionsFilter = getArg('--collections');
 
 // ─── Recursive export ──────────────────────────────────────────────────────
@@ -99,7 +108,9 @@ async function getCollectionRecursive(ref) {
 
     fs.writeFileSync(outputFile, JSON.stringify(backup, null, 2));
     console.log(`\n✅ Backup completado: ${outputFile}`);
-    console.log(`   Tamaño: ${(fs.statSync(outputFile).size / 1024 / 1024).toFixed(2)} MB`);
+    console.log(
+      `   Tamaño: ${(fs.statSync(outputFile).size / 1024 / 1024).toFixed(2)} MB`
+    );
   } catch (err) {
     console.error('❌ Error haciendo backup:', err);
     process.exit(1);
