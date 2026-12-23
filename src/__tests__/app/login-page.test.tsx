@@ -10,6 +10,7 @@ jest.mock('@/shared/lib/firebase', () => ({
   },
 }));
 jest.mock('firebase/auth', () => ({
+  onAuthStateChanged: () => () => {},
   signInWithCustomToken: (...args: unknown[]) => mockSignIn(...args),
   signOut: () => mockSignOut(),
 }));

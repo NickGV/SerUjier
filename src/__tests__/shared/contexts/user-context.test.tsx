@@ -13,7 +13,14 @@ jest.mock('@/shared/lib/firebase', () => ({
     return mockFirebaseAuth;
   },
 }));
+const mockUnsubscribe = jest.fn();
+let mockNotify: (user: unknown) => void = () => {};
+
 jest.mock('firebase/auth', () => ({
+  onAuthStateChanged: (_auth: unknown, notify: typeof mockNotify) => {
+    mockNotify = notify;
+    return mockUnsubscribe;
+  },
   signInWithCustomToken: jest.fn(),
   signOut: () => mockSignOut(),
 }));
@@ -67,6 +74,38 @@ describe('UserProvider', () => {
     renderProbe();
 
     expect(await screen.findByText('signed out')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/session', {
+      method: 'DELETE',
+    });
+  });
+
+  it('signs out when another tab does', async () => {
+    mockFirebaseAuth.currentUser = { uid: 'u1' };
+    const { unmount } = renderProbe();
+    await screen.findByText('Ana');
+
+    act(() => mockNotify({ uid: 'u1' }));
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    act(() => mockNotify(null));
+    expect(screen.getByText('signed out')).toBeInTheDocument();
+
+    unmount();
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a logout the server refused', async () => {
+    mockFirebaseAuth.currentUser = { uid: 'u1' };
+    renderProbe();
+    await screen.findByText('Ana');
+    fetchMock.mockResolvedValue({ ok: false, status: 500 });
+
+    await act(async () => screen.getByText('logout').click());
+
+    expect(console.error).toHaveBeenCalledWith(
+      expect.any(String),
+      new Error('Session request failed: 500')
+    );
+    expect(screen.getByText('signed out')).toBeInTheDocument();
   });
 
   it('ends both sessions on logout, even if the server call fails', async () => {

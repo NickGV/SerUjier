@@ -1,4 +1,8 @@
-import { signInWithCustomToken, signOut } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithCustomToken,
+  signOut,
+} from 'firebase/auth';
 import { firebaseAuth } from '@/shared/lib/firebase';
 
 /**
@@ -24,10 +28,17 @@ export async function startSession(customToken: string) {
   }
 }
 
+const deleteServerSession = async () => {
+  const response = await fetch('/api/auth/session', { method: 'DELETE' });
+  if (!response.ok) {
+    throw new Error(`Session request failed: ${response.status}`);
+  }
+};
+
 /** Ends both sessions. One failing never keeps the other alive. */
 export async function endSession() {
   const results = await Promise.allSettled([
-    fetch('/api/auth/session', { method: 'DELETE' }),
+    deleteServerSession(),
     signOut(firebaseAuth),
   ]);
 
@@ -43,3 +54,11 @@ export async function hasFirebaseSession(uid: string) {
   await firebaseAuth.authStateReady();
   return firebaseAuth.currentUser?.uid === uid;
 }
+
+/** Runs when this browser signs out of Firebase Auth, from any tab. */
+export const onSignedOut = (callback: () => void) =>
+  onAuthStateChanged(firebaseAuth, (user) => {
+    if (!user) {
+      callback();
+    }
+  });

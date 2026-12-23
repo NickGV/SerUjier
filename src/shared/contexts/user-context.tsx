@@ -1,7 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { endSession, hasFirebaseSession } from '@/shared/lib/auth-client';
+import {
+  endSession,
+  hasFirebaseSession,
+  onSignedOut,
+} from '@/shared/lib/auth-client';
 import type { Permission } from '@/shared/types/permisos';
 
 interface User {
@@ -50,6 +54,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           setUser(userInfo);
           localStorage.setItem('currentUser', JSON.stringify(userInfo));
         } else {
+          if (data.user) {
+            // Cookie que quedó de un cierre de sesión que no llegó al servidor
+            await endSession();
+          }
           setUser(null);
           localStorage.removeItem('currentUser');
         }
@@ -69,6 +77,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     checkUserSession();
+    return onSignedOut(() => setUser(null));
   }, []);
 
   const logout = async () => {

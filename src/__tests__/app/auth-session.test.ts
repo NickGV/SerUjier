@@ -151,6 +151,20 @@ describe('POST /api/auth/session', () => {
     expect(res.headers.getSetCookie()).toEqual([]);
   });
 
+  it('checks that the ID token was not revoked', async () => {
+    await postSession(post({ idToken: 'id:u1' }));
+
+    expect(mockAuth.verifyIdToken).toHaveBeenCalledWith('id:u1', true);
+  });
+
+  it('lets an admin in even when marked inactive', async () => {
+    usuarios.set('a1', { nombre: 'Root', rol: 'admin', activo: false });
+
+    const res = await postSession(post({ idToken: 'id:a1' }));
+
+    expect(res.status).toBe(200);
+  });
+
   it('rejects an ID token from an old sign-in', async () => {
     mockAuth.verifyIdToken.mockResolvedValue({
       uid: 'u1',
@@ -221,6 +235,19 @@ describe('GET /api/auth/check-session', () => {
 });
 
 describe('DELETE /api/auth/session', () => {
+  it('leaves the browser without a session', async () => {
+    cookieJar.set('session', 'signed:id:u1');
+    expect((await (await checkSession()).json()).user).not.toBeNull();
+
+    for (const cookie of (await deleteSession()).headers.getSetCookie()) {
+      if (/Max-Age=0/i.test(cookie)) {
+        cookieJar.delete(cookie.split('=')[0]);
+      }
+    }
+
+    expect(await (await checkSession()).json()).toEqual({ user: null });
+  });
+
   it('expires both the session and the legacy cookie', async () => {
     const res = await deleteSession();
 
