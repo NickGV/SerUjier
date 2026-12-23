@@ -1,8 +1,10 @@
 /** @jest-environment node */
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import {
+  assertTargetProject,
   exportCollection,
   importCollection,
+  pickCollections,
   readBackup,
 } from '../../../scripts/lib/firestore-backup';
 
@@ -46,7 +48,10 @@ const fakeDb = (docs: Record<string, Data> = {}) => {
       },
     };
   };
-  return { store, commits, collection, batch };
+  return { store, commits, collection, batch } as unknown as Firestore & {
+    store: typeof store;
+    commits: typeof commits;
+  };
 };
 
 const CONTEO = {
@@ -149,4 +154,32 @@ describe('firestore backup', () => {
       expect(() => readBackup(file)).toThrow('Formato de backup');
     }
   );
+
+  it('takes every collection, or only the named ones', () => {
+    const available = ['amigos', 'historial', 'usuarios'];
+
+    expect(pickCollections(available)).toEqual(available);
+    expect(pickCollections(available, 'usuarios, amigos')).toEqual([
+      'usuarios',
+      'amigos',
+    ]);
+  });
+
+  it.each(['amigo', 'amigos,visitas', ''])(
+    'refuses the unknown collection in "%s"',
+    (filter) => {
+      expect(() => pickCollections(['amigos'], filter)).toThrow(
+        'Colecciones no encontradas'
+      );
+    }
+  );
+
+  it('writes only to the named project', () => {
+    expect(() => assertTargetProject('one', 'one')).not.toThrow();
+    expect(() => assertTargetProject('one', 'other')).toThrow(
+      'Las credenciales son del proyecto other, no de one'
+    );
+    expect(() => assertTargetProject(undefined, 'one')).toThrow('--project');
+    expect(() => assertTargetProject('one', undefined)).toThrow();
+  });
 });

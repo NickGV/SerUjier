@@ -16,8 +16,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:rules": "pnpm dlx firebase-tools@16.0.1 emulators:exec --only firestore --project demo-serujier-rules \"jest -c jest.rules.config.ts\"",
-    "generate-icons": "node scripts/generate-icons.js"
+    "test:rules": "pnpm dlx firebase-tools@16.0.1 emulators:exec --only firestore --project demo-serujier-rules \"jest -c jest.rules.config.ts\""
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.4",

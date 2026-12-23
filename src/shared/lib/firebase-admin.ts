@@ -24,7 +24,7 @@ if (serviceAccountBase64) {
 
     const svc = JSON.parse(decoded);
 
-    adminAppOptions = { credential: cert(svc) };
+    adminAppOptions = { credential: cert(svc), projectId: svc.project_id };
   } catch (error) {
     console.error(
       '❌ [FIREBASE ADMIN] Failed to parse FIREBASE_SERVICE_ACCOUNT_BASE64:',
@@ -36,6 +36,7 @@ if (serviceAccountBase64) {
 if (!adminAppOptions && projectId && clientEmail && privateKeyRaw) {
   adminAppOptions = {
     credential: cert({ projectId, clientEmail, privateKey: privateKeyRaw }),
+    projectId,
   };
 }
 

@@ -43,7 +43,6 @@ src/
 │  └─ ujieres/          # Gestión de ujieres
 ├─ metadata/            # Metadatos SEO por módulo
 ├─ middleware.ts        # Middleware de autenticación y sesión
-├─ services/            # Servicios transversales (migraciones)
 ├─ shared/              # Componentes y utilidades compartidas
 │  ├─ components/       # Componentes UI reutilizables
 │  ├─ contexts/         # Contextos de React (usuario, tema)
@@ -59,8 +58,10 @@ public/
 ├─ sw.js                # Service worker personalizado
 └─ robots.txt           # Reglas para crawlers
 scripts/
+├─ backup-firestore.ts     # Guarda la base de datos en un archivo
 ├─ create-admin-user.ts    # Crea un administrador o le devuelve el acceso
-└─ move-password-hashes.ts # Mueve las contraseñas cifradas a una colección privada
+├─ move-password-hashes.ts # Mueve las contraseñas cifradas a una colección privada
+└─ restore-firestore.ts    # Restaura un archivo de backup
 ```
 
 ## Requisitos previos
@@ -166,8 +167,8 @@ Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
 
 Copias de seguridad:
 
-- `scripts/backup-firestore.js`: guarda todas las colecciones en un archivo JSON (`node scripts/backup-firestore.js`).
-- `scripts/restore-firestore.js`: muestra lo que restauraría de un backup, y lo escribe solo con `--execute`.
+- `scripts/backup-firestore.ts`: guarda todas las colecciones en un archivo JSON (`pnpm dlx tsx --env-file=.env scripts/backup-firestore.ts`). Tiene datos personales: guárdalo fuera del repositorio.
+- `scripts/restore-firestore.ts`: muestra lo que restauraría de un backup. Solo escribe con `--execute` y `--project <id>`, y el proyecto tiene que ser el de las credenciales.
 
 ## Flujos clave
 
