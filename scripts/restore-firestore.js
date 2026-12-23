@@ -4,23 +4,30 @@
  * Restaura un backup generado con backup-firestore.js.
  * Respeta los IDs originales y revive los Timestamps.
  *
+ * Sin --execute solo muestra lo que haría.
+ *
+ * Reemplaza los documentos que están en el backup. No borra los que se
+ * crearon después.
+ *
  * Uso:
  *   node scripts/restore-firestore.js backup-2026-06-09.json
  *
  * Opciones:
+ *   --execute      Escribir en Firestore
+ *   --dry-run      Simular sin escribir (por defecto; gana sobre --execute)
  *   --collections  Restaurar solo colecciones específicas (separadas por coma)
- *   --dry-run      Simular sin escribir
  *
  * Ejemplos:
- *   node scripts/restore-firestore.js backup-prev-migracion.json
- *   node scripts/restore-firestore.js backup.json --collections amigos,simpatizantes,visitas
- *   node scripts/restore-firestore.js backup.json --dry-run
+ *   node scripts/restore-firestore.js backup.json
+ *   node scripts/restore-firestore.js backup.json --execute
+ *   node scripts/restore-firestore.js backup.json --collections amigos,historial --execute
  */
 
 const admin = require('firebase-admin');
 const fs = require('fs');
 const path = require('path');
-const { Timestamp } = require('firebase-admin/firestore');
+const { parseArgs } = require('util');
+const { importCollection, readBackup } = require('./lib/firestore-backup');
 
 // ─── Config ────────────────────────────────────────────────────────────────
 const SERVICE_ACCOUNT_PATH = path.resolve(
@@ -48,17 +55,20 @@ admin.initializeApp({
 const db = admin.firestore();
 
 // ─── Args ──────────────────────────────────────────────────────────────────
-const args = process.argv.slice(2);
-const getArg = (flag) => {
-  const idx = args.indexOf(flag);
-  return idx !== -1 ? args[idx + 1] : null;
-};
+const {
+  values: { collections: collectionsFilter, ...flags },
+  positionals: [inputFile],
+} = parseArgs({
+  allowPositionals: true,
+  options: {
+    execute: { type: 'boolean', default: false },
+    collections: { type: 'string' },
+    'dry-run': { type: 'boolean', default: false },
+  },
+});
+const execute = flags.execute && !flags['dry-run'];
 
-const inputFile = args.find((a) => !a.startsWith('--')) || args[0];
-const collectionsFilter = getArg('--collections');
-const dryRun = args.includes('--dry-run');
-
-if (!inputFile || inputFile === '--dry-run') {
+if (!inputFile) {
   console.error('❌ Indicá el archivo de backup a restaurar');
   console.error('   Uso: node scripts/restore-firestore.js backup.json');
   process.exit(1);
@@ -69,105 +79,10 @@ if (!fs.existsSync(inputFile)) {
   process.exit(1);
 }
 
-// ─── Revive Timestamps ─────────────────────────────────────────────────────
-function reviveDatesDeep(value) {
-  if (Array.isArray(value)) {
-    return value.map(reviveDatesDeep);
-  }
-
-  // Timestamp serializado
-  if (
-    value &&
-    typeof value === 'object' &&
-    '_seconds' in value &&
-    '_nanoseconds' in value &&
-    Object.keys(value).length === 2
-  ) {
-    return new Timestamp(value._seconds, value._nanoseconds);
-  }
-
-  if (value && typeof value === 'object') {
-    const fixed = {};
-    for (const key in value) {
-      fixed[key] = reviveDatesDeep(value[key]);
-    }
-    return fixed;
-  }
-
-  return value;
-}
-
-// ─── Import ────────────────────────────────────────────────────────────────
-const BATCH_LIMIT = 150;
-
-/**
- * Determina si un array de objetos es una subcolección (todos tienen "id")
- */
-function looksLikeSubcollection(arr) {
-  if (!Array.isArray(arr) || arr.length === 0) return false;
-  return arr.every(
-    (item) => item && typeof item === 'object' && typeof item.id === 'string'
-  );
-}
-
-async function importCollectionRecursive(ref, data) {
-  let batch = db.batch();
-  let operationCount = 0;
-  let totalDocs = 0;
-
-  async function commitBatch() {
-    if (operationCount === 0) return;
-    if (dryRun) {
-      console.log(`   [dry-run] Batch de ${operationCount} docs (omitido)`);
-      operationCount = 0;
-      return;
-    }
-    await batch.commit();
-    batch = db.batch();
-    operationCount = 0;
-  }
-
-  for (const doc of data) {
-    if (!doc || typeof doc !== 'object') continue;
-
-    const { id, ...docData } = doc;
-    const subcollections = {};
-
-    // Separar subcolecciones del resto de los campos
-    for (const key in docData) {
-      if (Array.isArray(docData[key]) && looksLikeSubcollection(docData[key])) {
-        subcollections[key] = docData[key];
-        delete docData[key];
-      }
-    }
-
-    const docRef = id ? ref.doc(String(id)) : ref.doc();
-    const fixedData = reviveDatesDeep(docData);
-    batch.set(docRef, fixedData);
-    operationCount++;
-    totalDocs++;
-
-    if (operationCount >= BATCH_LIMIT) {
-      await commitBatch();
-    }
-
-    // Subcolecciones (fuera del batch porque son otros refs)
-    for (const subColName in subcollections) {
-      await importCollectionRecursive(
-        docRef.collection(subColName),
-        subcollections[subColName]
-      );
-    }
-  }
-
-  await commitBatch();
-  return totalDocs;
-}
-
 // ─── Main ──────────────────────────────────────────────────────────────────
 (async () => {
   try {
-    const backup = JSON.parse(fs.readFileSync(inputFile, 'utf-8'));
+    const backup = readBackup(JSON.parse(fs.readFileSync(inputFile, 'utf-8')));
     let collectionsToRestore = Object.keys(backup);
 
     if (collectionsFilter) {
@@ -183,31 +98,27 @@ async function importCollectionRecursive(ref, data) {
       );
     }
 
-    if (dryRun) {
+    if (!execute) {
       console.log('═══════ DRY RUN — no se escribirá nada ═══════\n');
     }
 
     for (const colName of collectionsToRestore) {
-      const docs = backup[colName];
-      if (!Array.isArray(docs)) {
-        console.warn(`⚠️  Saltando ${colName}: no es un array`);
-        continue;
-      }
-
-      process.stdout.write(`${dryRun ? '🔍' : '📥'} ${colName}...`);
-      const count = await importCollectionRecursive(
+      process.stdout.write(`${execute ? '📥' : '🔍'} ${colName}...`);
+      const count = await importCollection(
+        db,
         db.collection(colName),
-        docs
+        backup[colName],
+        { execute }
       );
       console.log(` ${count} documentos`);
     }
 
-    if (dryRun) {
-      console.log(
-        '\n⚠️  DRY RUN — nada se escribió. Sacá --dry-run para restaurar de verdad.'
-      );
-    } else {
+    if (execute) {
       console.log('\n✅ Restauración completada');
+    } else {
+      console.log(
+        '\n⚠️  DRY RUN — nada se escribió. Agregá --execute para restaurar de verdad.'
+      );
     }
   } catch (err) {
     console.error('❌ Error restaurando backup:', err);
