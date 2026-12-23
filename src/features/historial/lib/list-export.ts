@@ -1,6 +1,11 @@
 import type { HistorialRecord } from '@/features/historial/hooks/use-historial-records';
 import type { ListStatsInput } from '@/shared/lib/export/types';
 
+const quoted = (text: string) => `"${String(text).replaceAll('"', '""')}"`;
+
+const names = (people: { nombre: string }[] | undefined) =>
+  quoted(people?.map((person) => person.nombre).join('; ') ?? '');
+
 export function buildListCsv(filteredData: HistorialRecord[]): string {
   const headers = [
     'Fecha',
@@ -28,10 +33,10 @@ export function buildListCsv(filteredData: HistorialRecord[]): string {
     ...filteredData.map((record) =>
       [
         record.fecha,
-        `"${record.servicio}"`,
-        `"${
+        quoted(record.servicio),
+        quoted(
           Array.isArray(record.ujier) ? record.ujier.join('; ') : record.ujier
-        }"`,
+        ),
         record.hermanos,
         record.hermanas,
         record.ninos,
@@ -40,35 +45,13 @@ export function buildListCsv(filteredData: HistorialRecord[]): string {
         record.heRestauracion || 0,
         record.hermanosVisitas || 0,
         record.total,
-        `"${record.amigosAsistieron?.map((a) => a.nombre).join('; ') || ''}"`,
-        `"${
-          record.miembrosAsistieron?.hermanos
-            ?.map((m) => m.nombre)
-            .join('; ') || ''
-        }"`,
-        `"${
-          record.miembrosAsistieron?.hermanas
-            ?.map((m) => m.nombre)
-            .join('; ') || ''
-        }"`,
-        `"${
-          record.miembrosAsistieron?.ninos?.map((m) => m.nombre).join('; ') ||
-          ''
-        }"`,
-        `"${
-          record.miembrosAsistieron?.adolescentes
-            ?.map((m) => m.nombre)
-            .join('; ') || ''
-        }"`,
-        `"${
-          record.miembrosAsistieron?.heRestauracion
-            ?.map((m) => m.nombre)
-            .join('; ') || ''
-        }"`,
-        `"${
-          record.hermanosVisitasAsistieron?.map((h) => h.nombre).join('; ') ||
-          ''
-        }"`,
+        names(record.amigosAsistieron),
+        names(record.miembrosAsistieron?.hermanos),
+        names(record.miembrosAsistieron?.hermanas),
+        names(record.miembrosAsistieron?.ninos),
+        names(record.miembrosAsistieron?.adolescentes),
+        names(record.miembrosAsistieron?.heRestauracion),
+        names(record.hermanosVisitasAsistieron),
       ].join(',')
     ),
   ].join('\n');

@@ -71,7 +71,7 @@ export function PersonaFiltersCard({
               <SelectItem value="all">Todas las Categorías</SelectItem>
               <SelectItem value="hermanos">Hermanos</SelectItem>
               <SelectItem value="hermanas">Hermanas</SelectItem>
-              <SelectItem value="ninos">Niños</SelectItem>
+              <SelectItem value="niños">Niños</SelectItem>
               <SelectItem value="adolescentes">Adolescentes</SelectItem>
               <SelectItem value="amigos">Amigos</SelectItem>
               <SelectItem value="herestauracion">HeRestauracion</SelectItem>

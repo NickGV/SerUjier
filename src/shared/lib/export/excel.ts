@@ -100,6 +100,10 @@ export async function buildConteoWorkbook(
   const ExcelJS = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Conteo');
+  sheet.columns = [
+    { key: 'concepto', width: 30 },
+    { key: 'valor', width: 30 },
+  ];
 
   // Title row
   sheet.mergeCells('A1:B1');
@@ -165,18 +169,8 @@ export async function buildListWorkbook(
     { header: 'Valor', key: 'valor', width: 16 },
   ];
 
-  estadisticasSheet.addRow({
-    concepto: 'TOTALES POR CATEGORÍA',
-    valor: '',
-  });
-  estadisticasSheet.mergeCells('A1:B1');
-  const statsHeader = estadisticasSheet.getRow(1);
-  statsHeader.font = { bold: true };
-  statsHeader.alignment = { horizontal: 'center' };
-  statsHeader.commit();
-
   input.estadisticas.forEach((row) => estadisticasSheet.addRow(row));
-  styleHeader(estadisticasSheet, input.estadisticas.length + 1, 'B');
+  styleHeader(estadisticasSheet, input.estadisticas.length, 'B');
 
   const categoriasSheet = workbook.addWorksheet('Categorías');
   categoriasSheet.columns = [

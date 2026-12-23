@@ -106,7 +106,7 @@ const ExcelJSMock = {
   }),
 };
 
-jest.mock('exceljs', () => ExcelJSMock, { virtual: true });
+jest.mock('exceljs', () => ExcelJSMock);
 
 import {
   buildConteoWorkbook,
