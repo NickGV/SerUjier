@@ -70,8 +70,12 @@ const as = (rol: string, permisos: Permission[] = []) => {
 };
 type Actor = ReturnType<typeof as>;
 
-const dbOf = ({ uid, rol }: Actor) =>
-  env.authenticatedContext(uid, { rol }).firestore() as unknown as Firestore;
+const SIGNED_IN_AT = 1000;
+
+const dbOf = (
+  uid: string,
+  token: Record<string, unknown> = { inicioSesion: SIGNED_IN_AT }
+) => env.authenticatedContext(uid, token).firestore() as unknown as Firestore;
 
 const seed = (docs: Record<string, object>) =>
   env.withSecurityRulesDisabled(async (context) => {
@@ -81,12 +85,13 @@ const seed = (docs: Record<string, object>) =>
     );
   });
 
-/** Signs in with the permissions stored where the app stores them. */
-const signIn = async (actor: Actor) => {
+/** Signs in with the role and permissions stored where the app stores them. */
+const signIn = async ({ uid, rol, permisos }: Actor) => {
   await seed({
-    [`permisos/${actor.uid}`]: { userId: actor.uid, permisos: actor.permisos },
+    [`usuarios/${uid}`]: { nombre: uid, rol, activo: true },
+    [`permisos/${uid}`]: { userId: uid, permisos },
   });
-  return dbOf(actor);
+  return dbOf(uid);
 };
 
 beforeAll(async () => {
@@ -216,7 +221,7 @@ describe('who can do what', () => {
     const stranger = env.authenticatedContext('x').firestore();
     await assertFails(action(visitor as unknown as Firestore));
     await assertFails(action(stranger as unknown as Firestore));
-    await assertFails(action(dbOf(as('root'))));
+    await assertFails(action(await signIn(as('root'))));
   });
 });
 
@@ -225,7 +230,8 @@ describe('permissions', () => {
     const db = await signIn(as('ujier', ['amigos.edit']));
     await assertSucceeds(getDoc(doc(db, 'permisos/ujier-amigos.edit')));
 
-    const fresh = dbOf({ uid: 'fresh', rol: 'ujier', permisos: [] });
+    await seed({ 'usuarios/fresh': { rol: 'ujier', activo: true } });
+    const fresh = dbOf('fresh');
     await assertSucceeds(getDoc(doc(fresh, 'permisos/fresh')));
     await assertFails(deleteDoc(doc(fresh, 'amigos/one')));
   });
@@ -237,6 +243,67 @@ describe('permissions', () => {
     await assertFails(
       setDoc(doc(db, 'permisos', actor.uid), { permisos: ['usuarios.edit'] })
     );
+  });
+});
+
+describe('access follows the stored user, not the token', () => {
+  const reads = (db: Firestore, name = 'amigos') =>
+    getDocs(collection(db, name));
+
+  it('a new role applies to a user already signed in', async () => {
+    await seed({ 'usuarios/dora': { rol: 'directiva', activo: true } });
+    const db = dbOf('dora', { inicioSesion: SIGNED_IN_AT, rol: 'admin' });
+    await assertSucceeds(reads(db, 'historial'));
+    await assertFails(deleteDoc(doc(db, 'amigos/one')));
+
+    await seed({ 'usuarios/dora': { rol: 'ujier', activo: true } });
+    await assertFails(reads(db, 'historial'));
+    await assertSucceeds(reads(db));
+  });
+
+  it.each([
+    ['is deactivated', { rol: 'directiva', activo: false }],
+    [
+      'gets a new password',
+      { rol: 'admin', activo: true, sesionesDesde: SIGNED_IN_AT + 1 },
+    ],
+  ])('loses access when the user %s', async (_case, user) => {
+    await seed({
+      'usuarios/dora': { ...user, activo: true, sesionesDesde: 0 },
+    });
+    await assertSucceeds(reads(dbOf('dora')));
+
+    await seed({ 'usuarios/dora': user });
+    await assertFails(reads(dbOf('dora')));
+  });
+
+  it('loses access when the user is deleted', async () => {
+    const db = await signIn(admin);
+    await assertSucceeds(reads(db));
+
+    await env.withSecurityRulesDisabled((context) =>
+      context.firestore().doc(`usuarios/${admin.uid}`).delete()
+    );
+    await assertFails(reads(db));
+    await assertFails(deleteDoc(doc(db, 'amigos/one')));
+  });
+
+  it('gets access back by signing in with the new password', async () => {
+    await seed({
+      'usuarios/dora': { rol: 'ujier', activo: true, sesionesDesde: 2000 },
+    });
+
+    await assertFails(reads(dbOf('dora', {})));
+    await assertSucceeds(reads(dbOf('dora', { inicioSesion: 2000 })));
+  });
+
+  it.each([
+    ['a user without a role is an ujier', { activo: true }, 'amigos'],
+    ['an admin is always active', { rol: 'admin', activo: false }, 'historial'],
+  ])('like the server: %s', async (_case, user, name) => {
+    await seed({ 'usuarios/dora': user });
+
+    await assertSucceeds(reads(dbOf('dora'), name));
   });
 });
 
@@ -260,6 +327,7 @@ describe('what can be stored', () => {
     ['amigos', PERSON, { nombre: 5 }],
     ['amigos', PERSON, { nombre: long }],
     ['amigos', PERSON, { notas: long }],
+    ['amigos', PERSON, { direccion: 5 }],
     ['amigos', PERSON, { extra: 1 }],
     ['amigos', PERSON, { migratedFrom: 'x' }],
     ['heRestauracion', PERSON, { nombre: '' }],
@@ -271,8 +339,11 @@ describe('what can be stored', () => {
     ['historial', CONTEO, { servicio: '' }],
     ['historial', CONTEO, { ujier: [] }],
     ['historial', CONTEO, { total: -1 }],
+    ['historial', CONTEO, { total: 100001 }],
     ['historial', CONTEO, { hermanos: '3' }],
+    ['historial', CONTEO, { heRestauracion: -1 }],
     ['historial', CONTEO, { amigosAsistieron: 'Eva' }],
+    ['historial', CONTEO, { hermanosVisitasAsistieron: 'x' }],
     ['historial', CONTEO, { miembrosAsistieron: { otros: [] } }],
     ['historial', CONTEO, { extra: 1 }],
   ])('rejects in %s, from %j, the change %j', async (name, base, bad) => {

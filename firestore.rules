@@ -4,7 +4,8 @@ rules_version = '2';
 // Assumed data model
 // ===============================================================
 //
-// usuarios/{uid}        nombre, rol (admin | directiva | ujier), activo, fechaCreacion
+// usuarios/{uid}        nombre, rol (admin | directiva | ujier), activo, fechaCreacion,
+//                       sesionesDesde (ms; sign-ins before it are not valid)
 // permisos/{uid}        userId, permisos (list, see src/shared/types/permisos.ts),
 //                       updatedAt, updatedBy
 // amigos/{id}           nombre*, telefono, direccion, notas, fechaRegistro, migratedFrom
@@ -18,10 +19,11 @@ rules_version = '2';
 // Who can do what
 // ===============================================================
 //
-// The server signs users in and puts their role in the token, so a Firebase
-// user without a role has no access. It is also the only writer of usuarios
-// and permisos: the Admin SDK skips these rules. A token outlives a change of
-// role by up to an hour; permisos are read on every request.
+// The server signs users in, and is the only writer of usuarios and permisos:
+// the Admin SDK skips these rules. The token only says who the user is and when
+// they signed in. Role, status and permissions are read on every request, so a
+// change applies at once. getActiveUser in src/shared/lib/auth.ts makes the
+// same checks for the server.
 //
 // Taking attendance needs no extra permission: every role reads the lists, adds
 // people found missing and saves the count.
@@ -34,12 +36,20 @@ service cloud.firestore {
     // Access
     // ---------------------------------------------------------------
 
-    function role() {
-      return request.auth == null ? '' : request.auth.token.get('rol', '');
+    function account() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+
+    function hasRole(roles) {
+      let user = account();
+      let role = user.get('rol', 'ujier');
+      return role in roles
+        && (role == 'admin' || user.get('activo', true) != false)
+        && request.auth.token.get('inicioSesion', 0) >= user.get('sesionesDesde', 0);
     }
 
     function isUser() {
-      return role() in ['admin', 'directiva', 'ujier'];
+      return hasRole(['admin', 'directiva', 'ujier']);
     }
 
     function isOwner(userId) {
@@ -48,7 +58,7 @@ service cloud.firestore {
 
     // Admins have every permission
     function can(permission) {
-      return role() == 'admin' || (isUser() && permission in
+      return hasRole(['admin']) || (isUser() && permission in
         get(/databases/$(database)/documents/permisos/$(request.auth.uid)).data.permisos);
     }
 
@@ -150,7 +160,7 @@ service cloud.firestore {
     }
 
     match /permisos/{userId} {
-      allow read: if isOwner(userId) || role() == 'admin';
+      allow read: if isOwner(userId) || hasRole(['admin']);
       allow write: if false;
     }
 
@@ -176,9 +186,9 @@ service cloud.firestore {
     }
 
     match /historial/{conteoId} {
-      allow read: if role() == 'directiva' || can('historial.view');
+      allow read: if hasRole(['directiva']) || can('historial.view');
       allow create: if isUser() && isValidConteo();
-      allow update: if role() in ['admin', 'directiva'] && isValidConteo();
+      allow update: if hasRole(['admin', 'directiva']) && isValidConteo();
       allow delete: if can('historial.delete');
     }
   }
