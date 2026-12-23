@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isActive } from '@/shared/lib/auth';
 import { checkPassword } from '@/shared/lib/credentials';
 import { adminAuth } from '@/shared/lib/firebase-admin';
-import { attemptsDoc, countAttempt } from '@/shared/lib/login-attempts';
+import { countAttempt, forgetAttempts } from '@/shared/lib/login-attempts';
 import {
   HttpError,
   parseNombre,
@@ -46,8 +46,9 @@ export const POST = (req: Request) =>
     }
 
     // Vercel sets this header, so a visitor cannot choose its value
-    const address = req.headers.get('x-forwarded-for')?.split(',')[0].trim();
-    const minutes = await countAttempt(user.id, address || 'unknown');
+    const address =
+      req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+    const minutes = await countAttempt(user.id, address);
     if (minutes > 0) {
       throw new HttpError(
         429,
@@ -57,7 +58,7 @@ export const POST = (req: Request) =>
     if (!(await checkPassword(user.id, password, user.data().password))) {
       throw refused();
     }
-    await attemptsDoc(user.id).delete();
+    await forgetAttempts(user.id, address);
 
     // The browser exchanges this token for a session in /api/auth/session
     const customToken = await adminAuth.createCustomToken(user.id, {

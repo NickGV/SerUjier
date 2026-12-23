@@ -189,6 +189,13 @@ describe('PATCH /api/usuarios/[id]', () => {
     expect(stored('plain')).not.toHaveProperty('sesionesDesde');
   });
 
+  it('activates a user that had no status', async () => {
+    store.set('usuarios/old', { nombre: 'old', rol: 'ujier' });
+
+    expect((await update('old', { activo: true })).status).toBe(200);
+    expect(stored('old')?.activo).toBe(true);
+  });
+
   it('stores the role of a user that had none', async () => {
     store.set('usuarios/old', { nombre: 'old', activo: true });
 

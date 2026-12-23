@@ -269,6 +269,8 @@ describe('access follows the stored user, not the token', () => {
 
   it.each([
     ['is deactivated', { rol: 'directiva', activo: false }],
+    ['has no status', { rol: 'directiva' }],
+    ['has an empty status', { rol: 'directiva', activo: null }],
     [
       'gets a new password',
       { rol: 'admin', activo: true, sesionesDesde: SIGNED_IN_AT + 1 },

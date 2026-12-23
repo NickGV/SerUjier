@@ -46,7 +46,7 @@ service cloud.firestore {
       let user = account();
       let role = user.get('rol', 'ujier');
       return role in roles
-        && (role == 'admin' || user.get('activo', true) != false)
+        && (role == 'admin' || user.get('activo', false) == true)
         && request.auth.token.get('inicioSesion', 0) >= user.get('sesionesDesde', 0);
     }
 

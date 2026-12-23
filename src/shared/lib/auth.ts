@@ -14,7 +14,7 @@ export interface SessionUser {
 
 /** Admins always are, so that nobody can lock them all out. */
 export const isActive = (data: { activo?: unknown; rol?: unknown }) =>
-  data.activo !== false || data.rol === 'admin';
+  data.activo === true || data.rol === 'admin';
 
 /** What the server put in the token when the user typed the password. */
 export interface SignIn {
@@ -46,7 +46,7 @@ export async function getActiveUser({
     nombre: data.nombre || 'Usuario',
     rol: data.rol || 'ujier',
     email: data.email || `${data.nombre}@ujier.local`,
-    activo: data.activo ?? true,
+    activo: data.activo === true,
   };
 }
 
