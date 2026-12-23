@@ -38,3 +38,6 @@ public
 # Generated files
 *.min.js
 *.min.css
+
+# Archived specs are historical records
+openspec/changes/archive
