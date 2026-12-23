@@ -96,7 +96,7 @@ describe('AmigosFormDialog', () => {
     expect(mockOnClose).toHaveBeenCalled();
   });
 
-  it('skips empty optional fields when calling onSave', async () => {
+  it('passes empty optional fields along when calling onSave', async () => {
     mockOnSave.mockResolvedValueOnce(undefined);
 
     render(<AmigosFormDialog {...defaultProps} />);
@@ -109,6 +109,8 @@ describe('AmigosFormDialog', () => {
     await waitFor(() => {
       expect(mockOnSave).toHaveBeenCalledWith({
         nombre: 'Solo Nombre',
+        telefono: '',
+        notas: '',
         migratedFrom: null,
       });
     });
