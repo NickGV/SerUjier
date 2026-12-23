@@ -76,6 +76,27 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // They weigh more than the rest of a page: load them with import()
+    files: ['src/app/**', 'src/features/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['firebase/firestore', '@react-pdf/renderer'].map((name) => ({
+            name,
+            message: 'Use the module in src/shared that wraps it.',
+          })),
+          patterns: [
+            {
+              group: ['**/shared/lib/export/pdf'],
+              message: 'Load it with import() where the file is exported.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   ...compat.extends('plugin:prettier/recommended'),
   {
     ignores: [

@@ -15,7 +15,12 @@ jest.mock('firebase/firestore', () => {
     collection: (_db: unknown, name: string) => ({ name }),
     doc: (_db: unknown, name: string, id: string) => `${name}/${id}`,
     orderBy: (...order: unknown[]) => order,
-    query: ({ name }: { name: string }, order: unknown[]) => ({ name, order }),
+    where: (...condition: unknown[]) => condition,
+    limit: (max: number) => ['limit', max],
+    query: ({ name }: { name: string }, ...parts: unknown[][]) => ({
+      name,
+      order: parts.flat(),
+    }),
     getDocs: async ({ name, order }: { name: string; order?: unknown[] }) => {
       calls.push(['list', name, ...(order ?? [])]);
       const paths = [...stored.keys()].filter((p) => p.startsWith(`${name}/`));
@@ -67,6 +72,34 @@ describe.each([
       { id: 'b', nombre: 'Luz' },
     ]);
     expect(calls).toEqual([['list', name, ...order]]);
+  });
+});
+
+describe('the records of a period', () => {
+  const order = ['list', 'historial', 'fecha', 'desc'];
+
+  it('only asks for that period', async () => {
+    await data.fetchHistorialBetween('2026-01-01');
+    await data.fetchHistorialBetween('2026-01-01', '2026-02-01');
+    const from = ['fecha', '>=', '2026-01-01'];
+    expect(calls).toEqual([
+      [...order, ...from],
+      [...order, ...from, 'fecha', '<', '2026-02-01'],
+    ]);
+  });
+
+  it('finds the date of the record before it with one read', async () => {
+    expect(await data.fetchPreviousFecha('2026-04-01')).toBeNull();
+    stored.set('historial/a', conteo);
+    expect(await data.fetchPreviousFecha('2026-04-01')).toBe('2026-03-01');
+    expect(calls[1]).toEqual([
+      ...order,
+      'fecha',
+      '<',
+      '2026-04-01',
+      'limit',
+      1,
+    ]);
   });
 });
 

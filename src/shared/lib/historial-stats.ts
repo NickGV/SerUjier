@@ -99,6 +99,13 @@ export function todayISODate(now: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+/** The date `days` before a `YYYY-MM-DD` one, in the same format. */
+export function isoDaysBefore(fecha: string, days: number): string {
+  const date = new Date(`${fecha}T12:00:00`);
+  date.setDate(date.getDate() - days);
+  return todayISODate(date);
+}
+
 /**
  * Converts a `YYYY-MM-DD` string to a UTC epoch-day number (days since the
  * Unix epoch), which is DST/timezone-proof for date-math comparisons.

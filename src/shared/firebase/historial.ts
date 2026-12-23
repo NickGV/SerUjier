@@ -27,7 +27,19 @@ const historial = collectionOf<HistorialRecord>('historial', {
   label: 'Registro de historial',
 });
 
+/** Every record. Lists use `fetchHistorialBetween`. */
 export const fetchHistorial = () => historial.list('fecha', 'desc');
+
+export const fetchHistorialBetween = (from: string, before?: string) =>
+  historial.list('fecha', 'desc', { from, before });
+
+/** Date of the newest record before `before`, or null when there is none. */
+export const fetchPreviousFecha = async (
+  before: string
+): Promise<string | null> => {
+  const [record] = await historial.list('fecha', 'desc', { before, max: 1 });
+  return record?.fecha ?? null;
+};
 
 export const getHistorialRecordById = (id: string) => historial.get(id);
 

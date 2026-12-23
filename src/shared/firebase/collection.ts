@@ -5,9 +5,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   orderBy,
   query,
   updateDoc,
+  where,
   type DocumentData,
   type OrderByDirection,
 } from 'firebase/firestore';
@@ -43,9 +45,26 @@ export function collectionOf<T extends { id: string }>(
       return found;
     },
 
-    async list(field?: string, direction?: OrderByDirection): Promise<T[]> {
+    /** The bounds apply to `field`, so they need no index of their own. */
+    async list(
+      field?: string,
+      direction?: OrderByDirection,
+      {
+        from,
+        before,
+        max,
+      }: { from?: string; before?: string; max?: number } = {}
+    ): Promise<T[]> {
       const { docs } = await getDocs(
-        field ? query(all(), orderBy(field, direction)) : all()
+        field
+          ? query(
+              all(),
+              orderBy(field, direction),
+              ...(from ? [where(field, '>=', from)] : []),
+              ...(before ? [where(field, '<', before)] : []),
+              ...(max ? [limit(max)] : [])
+            )
+          : all()
       );
       return docs.map((snapshot) => read(snapshot.id, snapshot.data()));
     },

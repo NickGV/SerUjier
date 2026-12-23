@@ -52,10 +52,6 @@ import {
   buildDetailWorkbook,
   buildConteoWorkbook,
 } from '@/shared/lib/export/excel';
-import {
-  buildDetailPdfDocument,
-  buildConteoPdfDocument,
-} from '@/shared/lib/export/pdf';
 import type {
   DetailAction,
   DetailExportRow,
@@ -492,9 +488,9 @@ function ServicioHistorialContent() {
         });
         downloadBlob(blob, generateConteoFilename(record.fecha, 'xlsx'));
       } else {
-        const { pdf } = await import('@react-pdf/renderer');
-        const document = buildConteoPdfDocument(conteoInput);
-        const blob = await pdf(document).toBlob();
+        const { buildConteoPdfDocument, renderPdf } =
+          await import('@/shared/lib/export/pdf');
+        const blob = await renderPdf(buildConteoPdfDocument(conteoInput));
         downloadBlob(blob, generateConteoFilename(record.fecha, 'pdf'));
       }
     } catch (error) {
@@ -541,7 +537,8 @@ function ServicioHistorialContent() {
         );
       } else {
         const logoBase64 = await loadLogoBase64();
-        const { pdf } = await import('@react-pdf/renderer');
+        const { buildDetailPdfDocument, renderPdf } =
+          await import('@/shared/lib/export/pdf');
 
         const totalesPorCategoria = [
           { label: 'Hermanos', value: record.hermanos },
@@ -568,7 +565,7 @@ function ServicioHistorialContent() {
           action,
         });
 
-        const blob = await pdf(document).toBlob();
+        const blob = await renderPdf(document);
         downloadBlob(blob, generateDetailFilename(record.fecha, action, 'pdf'));
       }
     } catch (error) {
