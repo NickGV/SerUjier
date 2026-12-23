@@ -44,7 +44,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { nombre, password, createSession = false } = await req.json();
+    const { nombre, password } = await req.json();
 
     if (!nombre || !password) {
       return NextResponse.json(
@@ -96,62 +96,12 @@ export async function POST(req: Request) {
       }
     }
 
-    // Preparar datos del usuario (sin la contraseña)
-
-    const { password: _, ...userWithoutPassword } = userData;
-    const user = {
-      id: userDoc.id,
-      ...userWithoutPassword,
-    };
-
-    // Si se solicita crear sesión, crear cookie y token
-    if (createSession) {
-      try {
-        // Crear custom token
-        const customToken = await adminAuth.createCustomToken(userDoc.id, {
-          rol: userData.rol,
-          nombre: userData.nombre,
-        });
-
-        // Crear cookie de sesión
-        const response = NextResponse.json({
-          success: true,
-          user,
-          customToken,
-        });
-
-        response.cookies.set('session-user', JSON.stringify(user), {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 7, // 7 días
-          path: '/',
-        });
-
-        // También crear cookie de sesión para middleware
-        response.cookies.set('session', customToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 7, // 7 días
-          path: '/',
-        });
-
-        return response;
-      } catch (sessionError) {
-        console.error('Error creating session:', sessionError);
-        return NextResponse.json(
-          { error: 'Error al crear sesión' },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Si no se solicita sesión, solo retornar datos del usuario
-    return NextResponse.json({
-      success: true,
-      user,
+    // El navegador cambia este token por una sesión en /api/auth/session
+    const customToken = await adminAuth.createCustomToken(userDoc.id, {
+      rol: userData.rol,
     });
+
+    return NextResponse.json({ success: true, customToken });
   } catch (error) {
     console.error('Error authenticating user:', error);
     return NextResponse.json(

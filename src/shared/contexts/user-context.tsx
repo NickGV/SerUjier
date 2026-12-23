@@ -1,6 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  endSession,
+  hasFirebaseSession,
+  onSignedOut,
+} from '@/shared/lib/auth-client';
 import type { Permission } from '@/shared/types/permisos';
 
 interface User {
@@ -35,7 +40,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
       if (response.ok) {
         const data = await response.json();
-        if (data.user) {
+        // Firestore exige la sesión de Firebase Auth, no solo la del servidor
+        if (data.user && (await hasFirebaseSession(data.user.id))) {
           const userInfo: User = {
             id: data.user.id,
             nombre: data.user.nombre,
@@ -48,6 +54,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           setUser(userInfo);
           localStorage.setItem('currentUser', JSON.stringify(userInfo));
         } else {
+          if (data.user) {
+            // Cookie que quedó de un cierre de sesión que no llegó al servidor
+            await endSession();
+          }
           setUser(null);
           localStorage.removeItem('currentUser');
         }
@@ -67,25 +77,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     checkUserSession();
+    return onSignedOut(() => setUser(null));
   }, []);
 
   const logout = async () => {
-    try {
-      // Llamar al endpoint de logout para limpiar cookies del servidor
-      await fetch('/api/auth/session', {
-        method: 'DELETE',
-      });
-
-      setUser(null);
-      localStorage.removeItem('currentUser');
-      window.location.href = '/login';
-    } catch (error) {
-      console.error('Error durante el logout:', error);
-      // Incluso si hay error, limpiar el estado local
-      setUser(null);
-      localStorage.removeItem('currentUser');
-      window.location.href = '/login';
-    }
+    await endSession();
+    setUser(null);
+    localStorage.removeItem('currentUser');
+    window.location.href = '/login';
   };
 
   const value = {
