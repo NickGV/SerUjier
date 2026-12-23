@@ -2,7 +2,6 @@
 import bcrypt from 'bcryptjs';
 
 const cookieJar = new Map<string, string>();
-const usuarios = new Map<string, Record<string, unknown>>();
 
 const mockAuth = {
   createCustomToken: jest.fn(async (uid: string) => `custom:${uid}`),
@@ -10,12 +9,6 @@ const mockAuth = {
   verifyIdToken: jest.fn(),
   verifySessionCookie: jest.fn(),
 };
-
-const mockSnapshot = (id: string) => ({
-  id,
-  exists: usuarios.has(id),
-  data: () => usuarios.get(id),
-});
 
 jest.mock('next/headers', () => ({
   cookies: async () => ({
@@ -28,24 +21,7 @@ jest.mock('@/shared/lib/firebase-admin', () => ({
   get adminAuth() {
     return mockAuth;
   },
-  adminDb: {
-    collection: () => ({
-      doc: (id: string) => ({
-        get: async () => mockSnapshot(id),
-        update: async (data: Record<string, unknown>) => {
-          usuarios.set(id, { ...usuarios.get(id), ...data });
-        },
-      }),
-      where: (_field: string, _op: string, nombre: string) => ({
-        get: async () => {
-          const docs = [...usuarios]
-            .filter(([, data]) => data.nombre === nombre)
-            .map(([id]) => mockSnapshot(id));
-          return { docs, empty: docs.length === 0 };
-        },
-      }),
-    }),
-  },
+  adminDb: jest.requireActual('@/test-utils/fake-firestore').createFakeDb(),
 }));
 
 import { GET as checkSession } from '@/app/api/auth/check-session/route';
@@ -54,6 +30,15 @@ import {
   POST as postSession,
 } from '@/app/api/auth/session/route';
 import { POST as login } from '@/app/api/auth/usuarios-login/route';
+import { adminDb } from '@/shared/lib/firebase-admin';
+import type { FakeDb } from '@/test-utils/fake-firestore';
+
+const { store } = adminDb as unknown as FakeDb;
+const usuarios = {
+  get: (id: string) => store.get(`usuarios/${id}`),
+  set: (id: string, data: Record<string, unknown>) =>
+    store.set(`usuarios/${id}`, data),
+};
 
 const post = (body: unknown) =>
   new Request('http://localhost/api', {
@@ -67,13 +52,13 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   cookieJar.clear();
-  usuarios.clear();
+  store.clear();
   usuarios.set('u1', {
     nombre: 'Ana',
     rol: 'ujier',
     activo: true,
-    password: bcrypt.hashSync('secreta', 4),
   });
+  store.set('credenciales/u1', { hash: bcrypt.hashSync('secreta', 4) });
   usuarios.set('u2', { nombre: 'Luis', rol: 'ujier', activo: false });
   mockAuth.verifyIdToken.mockImplementation(async (token: string) => {
     if (!token.startsWith('id:')) {
@@ -112,16 +97,17 @@ describe('POST /api/auth/usuarios-login', () => {
     expect(mockAuth.createCustomToken).not.toHaveBeenCalled();
   });
 
-  it('still upgrades a legacy password on login', async () => {
+  it('accepts a password stored with the user by earlier versions', async () => {
+    store.delete('credenciales/u1');
     usuarios.set('u1', {
       ...usuarios.get('u1'),
-      password: Buffer.from('secretaujier_salt_2025').toString('base64'),
+      password: bcrypt.hashSync('secreta', 4),
     });
 
-    const res = await login(post({ nombre: 'Ana', password: 'secreta' }));
+    const right = await login(post({ nombre: 'Ana', password: 'secreta' }));
+    const wrong = await login(post({ nombre: 'Ana', password: 'otra' }));
 
-    expect(res.status).toBe(200);
-    expect(usuarios.get('u1')?.password).toMatch(/^\$2/);
+    expect([right.status, wrong.status]).toEqual([200, 401]);
   });
 });
 

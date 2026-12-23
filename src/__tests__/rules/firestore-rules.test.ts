@@ -50,6 +50,7 @@ const CONTEO = {
 
 const DOCS: Record<string, object> = {
   'usuarios/ana': { nombre: 'Ana', rol: 'ujier', activo: true },
+  'credenciales/one': { hash: 'x' },
   'amigos/one': PERSON,
   'heRestauracion/one': PERSON,
   'miembros/one': MIEMBRO,
@@ -203,6 +204,8 @@ describe('who can do what', () => {
       (db) => setDoc(doc(db, 'permisos/someone'), { permisos: [] }),
       nobody,
     ],
+    ['read password hashes', read('credenciales'), nobody],
+    ['write password hashes', edit('credenciales', { hash: 'y' }), nobody],
     ['read an unknown collection', read('conteo'), nobody],
     ['write an unknown collection', create('conteo', { a: 1 }), nobody],
   ];

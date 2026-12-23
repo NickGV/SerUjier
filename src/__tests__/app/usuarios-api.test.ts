@@ -50,7 +50,10 @@ const user = (id: string, rol: string, permisos: string[] = []) => {
 };
 const stored = (id: string) => store.get(`usuarios/${id}`);
 const opens = (id: string, password: string) =>
-  bcrypt.compareSync(password, stored(id)?.password as string);
+  bcrypt.compareSync(
+    password,
+    (store.get(`credenciales/${id}`)?.hash as string) ?? ''
+  );
 
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -93,7 +96,7 @@ describe('access', () => {
 });
 
 describe('POST /api/usuarios', () => {
-  it('creates an active user with a bcrypt hash', async () => {
+  it('creates an active user and keeps the hash apart', async () => {
     const res = await create({ nombre: ' Eva ', password: 'p1', rol: 'admin' });
 
     expect(res.status).toBe(201);
@@ -103,7 +106,6 @@ describe('POST /api/usuarios', () => {
       rol: 'admin',
       activo: true,
       fechaCreacion: expect.any(String),
-      password: expect.stringMatching(/^\$2/),
     });
     expect(opens(id, 'p1')).toBe(true);
   });
@@ -156,6 +158,7 @@ describe('PATCH /api/usuarios/[id]', () => {
   it('hashes a new password, without the spaces the login ignores', async () => {
     expect((await update('plain', { password: ' nueva ' })).status).toBe(200);
     expect(opens('plain', 'nueva')).toBe(true);
+    expect(stored('plain')).not.toHaveProperty('password');
   });
 
   it('ends the sessions started before a new password', async () => {
@@ -316,8 +319,10 @@ describe('DELETE /api/usuarios/[id]', () => {
 
     expect((await remove('root')).status).toBe(403);
     expect(stored('root')).toBeDefined();
+    store.set('credenciales/plain', { hash: 'x' });
     expect((await remove('plain')).status).toBe(200);
     expect(stored('plain')).toBeUndefined();
+    expect(store.has('credenciales/plain')).toBe(false);
   });
 
   it('answers 404 for a user that does not exist', async () => {

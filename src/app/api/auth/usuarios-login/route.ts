@@ -1,27 +1,9 @@
 import { NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
+import { checkPassword } from '@/shared/lib/credentials';
 import { adminDb, adminAuth } from '@/shared/lib/firebase-admin';
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic';
-
-const verifyPassword = (password: string, storedPassword: string): boolean => {
-  try {
-    // Try bcrypt first (new format)
-    if (storedPassword.startsWith('$2')) {
-      return bcrypt.compareSync(password, storedPassword);
-    }
-  } catch {
-    // fall through to old format
-  }
-
-  // Fallback: old base64 format
-  const salt = 'ujier_salt_2025';
-  const encryptedInput = Buffer.from(password + salt, 'utf8').toString(
-    'base64'
-  );
-  return encryptedInput === storedPassword;
-};
 
 export async function GET() {
   try {
@@ -77,25 +59,16 @@ export async function POST(req: Request) {
     }
 
     // Verificar contraseña
-    const isValidPassword = verifyPassword(password, userData.password);
+    const isValidPassword = await checkPassword(
+      userDoc.id,
+      password,
+      userData.password
+    );
     if (!isValidPassword) {
       return NextResponse.json(
         { error: 'Contraseña incorrecta' },
         { status: 401 }
       );
-    }
-
-    // Si la contraseña aún está en formato base64 antiguo, migrarla a bcrypt
-    if (!userData.password.startsWith('$2')) {
-      try {
-        const hashedPassword = bcrypt.hashSync(password, 10);
-        await adminDb.collection('usuarios').doc(userDoc.id).update({
-          password: hashedPassword,
-        });
-      } catch (migrationError) {
-        console.error('Error migrating password to bcrypt:', migrationError);
-        // Non-blocking: login still succeeds even if migration fails
-      }
     }
 
     // El navegador cambia este token por una sesión en /api/auth/session
