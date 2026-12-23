@@ -14,6 +14,10 @@ import {
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { db } from '../lib';
+import {
+  cleanDataForFirebase,
+  cleanUpdateForFirebase,
+} from '../lib/firestore-data';
 
 // Tipo para las opciones de configuración del hook
 export interface UseFirebaseCRUDOptions<_T> {
@@ -61,21 +65,6 @@ export function useFirebaseCRUD<T extends { id: string }>(
   const [isAdding, setIsAdding] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Función para limpiar datos antes de enviar a Firebase
-  const cleanDataForFirebase = <U extends Record<string, unknown>>(
-    data: U
-  ): Partial<U> => {
-    const cleaned: Record<string, unknown> = {};
-
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined && value !== null && value !== '') {
-        cleaned[key] = value;
-      }
-    }
-
-    return cleaned as Partial<U>;
-  };
 
   // Cargar todos los documentos
   const loadItems = async () => {
@@ -138,7 +127,7 @@ export function useFirebaseCRUD<T extends { id: string }>(
   const updateItem = async (id: string, data: Partial<T>) => {
     setIsUpdating(true);
     try {
-      const cleanedData = cleanDataForFirebase(data);
+      const cleanedData = cleanUpdateForFirebase(data);
 
       if (Object.keys(cleanedData).length === 0) {
         return;

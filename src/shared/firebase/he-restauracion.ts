@@ -8,22 +8,11 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import {
+  cleanDataForFirebase,
+  cleanUpdateForFirebase,
+} from '../lib/firestore-data';
 import { type HeRestauracion } from '../types';
-
-// Función para limpiar datos antes de enviar a Firebase
-function cleanDataForFirebase<T extends Record<string, unknown>>(
-  data: T
-): Partial<T> {
-  const cleaned: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(data)) {
-    if (value !== undefined && value !== null && value !== '') {
-      cleaned[key] = value;
-    }
-  }
-
-  return cleaned as Partial<T>;
-}
 
 export async function fetchHeRestauracion(): Promise<HeRestauracion[]> {
   try {
@@ -59,7 +48,7 @@ export async function updateHeRestauracion(
 ): Promise<void> {
   try {
     // Clean the data to remove undefined/empty values before sending to Firebase
-    const cleanedData = cleanDataForFirebase(data);
+    const cleanedData = cleanUpdateForFirebase(data);
 
     // Only proceed if there's actually data to update
     if (Object.keys(cleanedData).length === 0) {

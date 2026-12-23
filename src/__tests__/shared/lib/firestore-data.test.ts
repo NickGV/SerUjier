@@ -1,4 +1,7 @@
-import { cleanDataForFirebase } from '@/firebase/amigos';
+import {
+  cleanDataForFirebase,
+  cleanUpdateForFirebase,
+} from '@/shared/lib/firestore-data';
 
 describe('cleanDataForFirebase', () => {
   it('strips undefined values from data', () => {
@@ -35,5 +38,20 @@ describe('cleanDataForFirebase', () => {
     const input = { name: 'Ana', telefono: '3001234567' };
     const result = cleanDataForFirebase(input);
     expect(result).toEqual(input);
+  });
+});
+
+describe('cleanUpdateForFirebase', () => {
+  it('keeps emptied texts, so that the stored value is replaced', () => {
+    expect(cleanUpdateForFirebase({ nombre: 'Ana', telefono: '' })).toEqual({
+      nombre: 'Ana',
+      telefono: '',
+    });
+  });
+
+  it('leaves out what was not given a value', () => {
+    expect(
+      cleanUpdateForFirebase({ notas: undefined, migratedFrom: null, n: 0 })
+    ).toEqual({ n: 0 });
   });
 });

@@ -8,22 +8,11 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '@/shared/lib/firebase';
+import {
+  cleanDataForFirebase,
+  cleanUpdateForFirebase,
+} from '@/shared/lib/firestore-data';
 import type { Amigo } from '@/types/amigos';
-
-// Helper to clean data before sending to Firebase
-export function cleanDataForFirebase<T extends Record<string, unknown>>(
-  data: T
-): Partial<T> {
-  const cleaned: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(data)) {
-    if (value !== undefined && value !== null && value !== '') {
-      cleaned[key] = value;
-    }
-  }
-
-  return cleaned as Partial<T>;
-}
 
 export async function fetchAmigos(): Promise<Amigo[]> {
   try {
@@ -57,7 +46,7 @@ export async function updateAmigo(
   data: Partial<Omit<Amigo, 'id'>>
 ): Promise<void> {
   try {
-    const cleanedData = cleanDataForFirebase(data);
+    const cleanedData = cleanUpdateForFirebase(data);
 
     if (Object.keys(cleanedData).length === 0) {
       return;
