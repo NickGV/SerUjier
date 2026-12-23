@@ -21,6 +21,7 @@
 const admin = require('firebase-admin');
 const fs = require('fs');
 const path = require('path');
+const { exportCollection } = require('./lib/firestore-backup');
 
 // ─── Config ────────────────────────────────────────────────────────────────
 const SERVICE_ACCOUNT_PATH = path.resolve(
@@ -59,26 +60,6 @@ const outputFile =
   getArg('--output') || `backup-${new Date().toISOString().slice(0, 10)}.json`;
 const collectionsFilter = getArg('--collections');
 
-// ─── Recursive export ──────────────────────────────────────────────────────
-async function getCollectionRecursive(ref) {
-  const snapshot = await ref.get();
-  const result = [];
-
-  for (const doc of snapshot.docs) {
-    const docData = { id: doc.id, ...doc.data() };
-
-    // Subcolecciones
-    const subcollections = await doc.ref.listCollections();
-    for (const subCol of subcollections) {
-      docData[subCol.id] = await getCollectionRecursive(subCol);
-    }
-
-    result.push(docData);
-  }
-
-  return result;
-}
-
 // ─── Main ──────────────────────────────────────────────────────────────────
 (async () => {
   try {
@@ -102,11 +83,14 @@ async function getCollectionRecursive(ref) {
     for (const col of collectionsToExport) {
       const colName = col.id;
       process.stdout.write(`📦 Exportando ${colName}...`);
-      backup[colName] = await getCollectionRecursive(col);
+      backup[colName] = await exportCollection(col);
       console.log(` ${backup[colName].length} documentos`);
     }
 
-    fs.writeFileSync(outputFile, JSON.stringify(backup, null, 2));
+    fs.writeFileSync(
+      outputFile,
+      JSON.stringify({ version: 2, collections: backup }, null, 2)
+    );
     console.log(`\n✅ Backup completado: ${outputFile}`);
     console.log(
       `   Tamaño: ${(fs.statSync(outputFile).size / 1024 / 1024).toFixed(2)} MB`

@@ -164,6 +164,11 @@ Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
 
 > Si prefieres otra herramienta para ejecutar TypeScript (por ejemplo `ts-node`), ajústala en los comandos anteriores.
 
+Copias de seguridad:
+
+- `scripts/backup-firestore.js`: guarda todas las colecciones en un archivo JSON (`node scripts/backup-firestore.js`).
+- `scripts/restore-firestore.js`: muestra lo que restauraría de un backup, y lo escribe solo con `--execute`.
+
 ## Flujos clave
 
 - **Autenticación y roles**: el middleware valida cookies de sesión y restringe acceso según el rol. Las rutas API bajo `src/app/api/auth` manejan login, verificación de sesión y cierre.
