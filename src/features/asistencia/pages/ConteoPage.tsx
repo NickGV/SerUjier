@@ -399,51 +399,6 @@ export default function ConteoPage() {
     datosServicioBase
   );
 
-  // Condición para mostrar el botón de ver asistentes
-  const hasAsistentes =
-    conteoState.hermanosDelDia.length > 0 ||
-    conteoState.hermanasDelDia.length > 0 ||
-    conteoState.ninosDelDia.length > 0 ||
-    conteoState.adolescentesDelDia.length > 0 ||
-    conteoState.amigosDelDia.length > 0 ||
-    (conteoState.modoConsecutivo &&
-      ((datosServicioBase?.amigosAsistieron &&
-        datosServicioBase.amigosAsistieron.length > 0) ||
-        (datosServicioBase?.miembrosAsistieron?.hermanos &&
-          datosServicioBase.miembrosAsistieron.hermanos.length > 0) ||
-        (datosServicioBase?.miembrosAsistieron?.hermanas &&
-          datosServicioBase.miembrosAsistieron.hermanas.length > 0) ||
-        (datosServicioBase?.miembrosAsistieron?.ninos &&
-          datosServicioBase.miembrosAsistieron.ninos.length > 0) ||
-        (datosServicioBase?.miembrosAsistieron?.adolescentes &&
-          datosServicioBase.miembrosAsistieron.adolescentes.length > 0)));
-
-  // Calcular total de asistentes para el badge
-  const totalAsistentesIndividuales =
-    conteoState.hermanosDelDia.length +
-    conteoState.hermanasDelDia.length +
-    conteoState.ninosDelDia.length +
-    conteoState.adolescentesDelDia.length +
-    conteoState.amigosDelDia.length +
-    (conteoState.modoConsecutivo &&
-    datosServicioBase?.miembrosAsistieron?.hermanos
-      ? datosServicioBase.miembrosAsistieron.hermanos.length
-      : 0) +
-    (conteoState.modoConsecutivo &&
-    datosServicioBase?.miembrosAsistieron?.hermanas
-      ? datosServicioBase.miembrosAsistieron.hermanas.length
-      : 0) +
-    (conteoState.modoConsecutivo && datosServicioBase?.miembrosAsistieron?.ninos
-      ? datosServicioBase.miembrosAsistieron.ninos.length
-      : 0) +
-    (conteoState.modoConsecutivo &&
-    datosServicioBase?.miembrosAsistieron?.adolescentes
-      ? datosServicioBase.miembrosAsistieron.adolescentes.length
-      : 0) +
-    (conteoState.modoConsecutivo && datosServicioBase?.amigosAsistieron
-      ? datosServicioBase.amigosAsistieron.length
-      : 0);
-
   if (loading || !isLoaded || loadingEdit) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -530,7 +485,7 @@ export default function ConteoPage() {
       </div>
 
       {/* Ver Lista Asistentes Button */}
-      {hasAsistentes && (
+      {asistentes.length > 0 && (
         <Button
           variant="outline"
           className="w-full h-12 md:h-14 bg-transparent border-blue-200 text-blue-700 hover:bg-blue-50 active:bg-blue-100 rounded-xl py-4 md:py-5 shadow-lg text-base md:text-lg font-semibold mb-4"
@@ -543,7 +498,7 @@ export default function ConteoPage() {
             variant="outline"
             className="bg-blue-100 text-blue-700 border-blue-300 ml-2 text-sm"
           >
-            {totalAsistentesIndividuales}
+            {asistentes.length}
           </Badge>
         </Button>
       )}
