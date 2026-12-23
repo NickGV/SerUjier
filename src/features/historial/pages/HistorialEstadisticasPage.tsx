@@ -19,7 +19,6 @@ import {
   buildAmigosSeguimiento,
   computeTopFaltantes,
   normalizeHistorialRecord,
-  todayISODate,
   type HistorialRecordRaw,
   type MiembroLike,
   type NormalizedHistorialFields,
@@ -27,6 +26,7 @@ import {
 import { AmigosSeguimientoTable } from '@/features/historial/components/estadisticas/AmigosSeguimientoTable';
 import { ServicioAveragesCard } from '@/features/historial/components/estadisticas/ServicioAveragesCard';
 import { TopFaltantesCard } from '@/features/historial/components/estadisticas/TopFaltantesCard';
+import { todayISODate } from '@/shared/lib/dates';
 
 interface HistorialRecordAPI extends HistorialRecordRaw {
   id: string;

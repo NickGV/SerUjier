@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Edit3, Trash2, User, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { parseFecha } from '@/shared/lib/dates';
 
 interface AmigosListProps {
   amigos: Amigo[];
@@ -80,7 +81,7 @@ export function AmigosList({
                     <span className="text-xs text-gray-500">
                       Desde:{' '}
                       {amigo.fechaRegistro
-                        ? new Date(amigo.fechaRegistro).toLocaleDateString(
+                        ? parseFecha(amigo.fechaRegistro).toLocaleDateString(
                             'es-ES',
                             {
                               day: '2-digit',

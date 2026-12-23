@@ -1,3 +1,5 @@
+import { parseFecha } from '@/shared/lib/dates';
+
 export const getRoleDisplayName = (rol: string) => {
   switch (rol) {
     case 'admin':
@@ -21,7 +23,7 @@ export const getRoleBadgeColor = (rol: string) => {
 };
 
 export const formatFechaCreacion = (fecha: string) =>
-  new Date(fecha).toLocaleDateString('es-ES', {
+  parseFecha(fecha).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

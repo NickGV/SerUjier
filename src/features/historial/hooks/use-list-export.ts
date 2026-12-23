@@ -12,6 +12,7 @@ import {
   generateListFilename,
   loadLogoBase64,
 } from '@/shared/lib/export/utils';
+import { todayISODate } from '@/shared/lib/dates';
 
 interface ListExportOptions {
   records: HistorialRecord[];
@@ -45,10 +46,7 @@ export function useListExport({
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      link.setAttribute(
-        'download',
-        `informe_asistencia_${new Date().toISOString().split('T')[0]}.csv`
-      );
+      link.setAttribute('download', `informe_asistencia_${todayISODate()}.csv`);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
@@ -71,10 +69,7 @@ export function useListExport({
       const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
-      downloadBlob(
-        blob,
-        generateListFilename(new Date().toISOString().split('T')[0], 'excel')
-      );
+      downloadBlob(blob, generateListFilename(todayISODate(), 'excel'));
     } catch (error) {
       console.error('Error al exportar a Excel:', error);
       toast.error('Error al generar el archivo Excel');
@@ -106,10 +101,7 @@ export function useListExport({
       });
 
       const blob = await renderPdf(document);
-      downloadBlob(
-        blob,
-        generateListFilename(new Date().toISOString().split('T')[0], 'pdf')
-      );
+      downloadBlob(blob, generateListFilename(todayISODate(), 'pdf'));
     } catch (error) {
       console.error('Error al exportar a PDF:', error);
       toast.error('Error al generar el archivo PDF');

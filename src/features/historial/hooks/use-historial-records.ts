@@ -6,12 +6,11 @@ import {
   fetchPreviousFecha,
 } from '@/shared/firebase/historial';
 import {
-  isoDaysBefore,
   normalizeHistorialRecord,
-  todayISODate,
   type HistorialRecordRaw,
   type NormalizedHistorialFields,
 } from '@/shared/lib/historial-stats';
+import { isoDaysBefore, todayISODate } from '@/shared/lib/dates';
 
 const WINDOW_DAYS = 90;
 

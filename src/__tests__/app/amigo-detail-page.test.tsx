@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import AmigoDetail from '@/app/(dashboard)/amigos/[id]/page';
 
 const mockPermissions = { canEdit: false, canDelete: false };
+let mockFecha = '';
 
 jest.mock('next/navigation', () => ({
   useParams: () => ({ id: 'a1' }),
@@ -12,7 +13,11 @@ jest.mock('@/shared/hooks/use-permisos', () => ({
 }));
 jest.mock('@/shared/firebase/amigos', () => ({
   ...jest.requireActual('@/shared/firebase/amigos'),
-  getAmigoById: async () => ({ id: 'a1', nombre: 'Eva', fechaRegistro: '' }),
+  getAmigoById: async () => ({
+    id: 'a1',
+    nombre: 'Eva',
+    fechaRegistro: mockFecha,
+  }),
 }));
 
 const buttons = async (permissions: typeof mockPermissions) => {
@@ -41,6 +46,15 @@ describe('friend detail page', () => {
     ],
   ])('with %j offers %j', async (permissions, expected) => {
     expect(await buttons(permissions)).toEqual(expected);
+  });
+
+  it('shows the day of a date without a time', async () => {
+    mockFecha = '2026-12-23';
+    render(<AmigoDetail />);
+    expect(
+      (await screen.findAllByText('23 de diciembre de 2026')).length
+    ).toBeGreaterThan(0);
+    mockFecha = '';
   });
 
   it('says so when there is no registration date', async () => {

@@ -1,5 +1,6 @@
 import { type Miembro } from '@/shared/types';
 import { Card, CardContent } from '@/shared/ui/card';
+import { parseFecha } from '@/shared/lib/dates';
 
 interface MiembroMembershipStatsProps {
   miembro: Miembro;
@@ -20,7 +21,7 @@ export function MiembroMembershipStats({
               {miembro.fechaRegistro
                 ? Math.floor(
                     (new Date().getTime() -
-                      new Date(miembro.fechaRegistro).getTime()) /
+                      parseFecha(miembro.fechaRegistro).getTime()) /
                       (1000 * 60 * 60 * 24)
                   )
                 : 'N/A'}

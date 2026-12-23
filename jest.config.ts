@@ -1,6 +1,9 @@
 import type { Config } from 'jest';
 import nextJest from 'next/jest';
 
+// The users' time zone: a date bug behind UTC does not show in a UTC runner.
+process.env.TZ = 'America/Bogota';
+
 const createJestConfig = nextJest({
   dir: './',
 });

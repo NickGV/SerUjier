@@ -7,6 +7,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Baby, Edit3, Trash2, User, Users, Zap } from 'lucide-react';
+import { parseFecha } from '@/shared/lib/dates';
 
 const getCategoriaIcon = (categoria: string) => {
   switch (categoria) {
@@ -66,7 +67,9 @@ export function MiembroCard({
               <Badge variant="outline" className="text-xs">
                 Desde:{' '}
                 {miembro.fechaRegistro
-                  ? new Date(miembro.fechaRegistro).toLocaleDateString('es-ES')
+                  ? parseFecha(miembro.fechaRegistro).toLocaleDateString(
+                      'es-ES'
+                    )
                   : 'N/A'}
               </Badge>
             </div>

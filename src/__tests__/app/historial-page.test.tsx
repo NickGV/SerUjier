@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { toast } from 'sonner';
+import { todayISODate } from '@/shared/lib/dates';
 
 interface StoredRecord {
   id: string;
@@ -234,7 +235,6 @@ it.each([
   );
 });
 
-const today = () => new Date().toISOString().split('T')[0];
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
 const chooseExport = async (format: string) => {
@@ -368,7 +368,7 @@ it('writes every column in the CSV', async () => {
   await chooseExport('CSV');
   anchor.mockRestore();
 
-  expect(filename).toBe(`informe_asistencia_${today()}.csv`);
+  expect(filename).toBe(`informe_asistencia_${todayISODate()}.csv`);
   expect(written?.type).toBe('text/csv;charset=utf-8;');
   expect(await readText(written as Blob)).toBe(
     [
@@ -466,7 +466,7 @@ it('writes the rows, statistics and categories in the Excel', async () => {
   );
   expect(downloadBlob).toHaveBeenCalledWith(
     expect.any(Blob),
-    `informe_historial_${today()}.xlsx`
+    `informe_historial_${todayISODate()}.xlsx`
   );
 });
 

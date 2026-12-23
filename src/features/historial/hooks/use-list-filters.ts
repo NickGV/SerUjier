@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isoDaysBefore, todayISODate } from '@/shared/lib/dates';
 
 export function useListFilters() {
   const [filtroServicio, setFiltroServicio] = useState('todos');
@@ -13,12 +14,9 @@ export function useListFilters() {
   };
 
   const setQuickDateFilter = (days: number) => {
-    const today = new Date();
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - days);
-
-    setFechaInicio(startDate.toISOString().split('T')[0]);
-    setFechaFin(today.toISOString().split('T')[0]);
+    const today = todayISODate();
+    setFechaInicio(isoDaysBefore(today, days));
+    setFechaFin(today);
   };
 
   const clearAllFilters = () => {

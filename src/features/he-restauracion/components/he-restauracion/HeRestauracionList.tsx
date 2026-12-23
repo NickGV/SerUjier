@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Edit3, HeartHandshake, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { parseFecha } from '@/shared/lib/dates';
 
 interface HeRestauracionListProps {
   heRestauracion: HeRestauracion[];
@@ -80,7 +81,7 @@ export function HeRestauracionList({
                     <span className="text-xs text-gray-500">
                       Desde:{' '}
                       {item.fechaRegistro
-                        ? new Date(item.fechaRegistro).toLocaleDateString(
+                        ? parseFecha(item.fechaRegistro).toLocaleDateString(
                             'es-ES',
                             {
                               day: '2-digit',
