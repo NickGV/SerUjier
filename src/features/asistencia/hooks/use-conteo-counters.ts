@@ -49,7 +49,7 @@ export function useConteoCounters({
   };
 
   const saveCounterEdit = () => {
-    const newValue = parseInt(tempValue) || 0;
+    const newValue = Math.max(0, parseInt(tempValue) || 0);
     const updates: Partial<ConteoState> = {};
 
     switch (editingCounter) {

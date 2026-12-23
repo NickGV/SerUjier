@@ -1,3 +1,5 @@
+import { servicios } from '../constants';
+
 /**
  * Devuelve el `tipoServicio` sugerido para una fecha local (`YYYY-MM-DD`).
  *
@@ -28,4 +30,17 @@ export function getServicioPorFecha(fecha: string): string {
     default:
       return 'dominical';
   }
+}
+
+/**
+ * Returns the `tipoServicio` of a saved record. Records keep the label
+ * ("Oración y Enseñanza"), and some were saved with it in lower case. A name
+ * typed by an usher is not in the list and is returned as it is.
+ */
+export function getServicioValue(servicio: string): string {
+  const name = servicio.toLowerCase();
+  const known = servicios.find(
+    (s) => s.value === name || s.label.toLowerCase() === name
+  );
+  return known?.value ?? servicio;
 }

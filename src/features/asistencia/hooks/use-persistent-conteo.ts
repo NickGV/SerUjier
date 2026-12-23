@@ -5,7 +5,10 @@ import { useUser } from '@/shared/contexts/user-context';
 import { type DatosServicioBase } from '@/shared/types';
 import { type AmigoLite } from '@/features/asistencia/types';
 import { calculateManualCounters } from '@/features/asistencia/utils/conteo-calculations';
-import { getServicioPorFecha } from '@/features/asistencia/lib/servicio-por-fecha';
+import {
+  getServicioPorFecha,
+  getServicioValue,
+} from '@/features/asistencia/lib/servicio-por-fecha';
 import {
   normalizeUjieres,
   getUjierSelectorValue,
@@ -214,9 +217,6 @@ export function usePersistentConteo() {
       },
       editRecordId?: string
     ) => {
-      // Convertir el servicio al valor correcto
-      const servicioValue = historialData.servicio.toLowerCase();
-
       // Normalizar ujieres a array usando la utilidad
       const ujieresArray = normalizeUjieres(historialData.ujier);
 
@@ -233,7 +233,7 @@ export function usePersistentConteo() {
         heRestauracionCount: manualCounters.heRestauracion,
         hermanosVisitasCount: manualCounters.hermanosVisitas,
         fecha: historialData.fecha,
-        tipoServicio: servicioValue,
+        tipoServicio: getServicioValue(historialData.servicio),
         servicioElegidoManualmente: true,
         ujierSeleccionado: getUjierSelectorValue(historialData.ujier),
         ujierPersonalizado: getCustomUjierString(historialData.ujier),
