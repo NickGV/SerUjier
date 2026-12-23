@@ -34,10 +34,10 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Use the Java 21 of the runner for the emulator
+      - name: Use the Java 25 of the runner for the emulator
         run: |
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:rules
