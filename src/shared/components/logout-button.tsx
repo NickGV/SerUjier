@@ -1,9 +1,10 @@
 'use client';
 import React from 'react';
+import { endSession } from '@/shared/lib/auth-client';
 
 export default function LogoutButton() {
   const onLogout = async () => {
-    await fetch('/api/auth/session', { method: 'DELETE' });
+    await endSession();
     window.location.href = '/login';
   };
   return (

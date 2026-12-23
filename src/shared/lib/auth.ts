@@ -1,100 +1,50 @@
 import { cookies } from 'next/headers';
 import { adminAuth, adminDb } from '@/shared/lib/firebase-admin';
-type DecodedIdToken = { uid: string; email?: string } & Record<string, unknown>;
+import { SESSION_COOKIE_NAME } from '@/shared/lib/session-cookie';
 
 export type AppRole = 'ujier' | 'directiva' | 'admin';
 
 export interface SessionUser {
-  uid: string;
-  email?: string;
-  role: AppRole;
+  id: string;
+  nombre: string;
+  rol: AppRole;
+  email: string;
+  activo: boolean;
 }
 
-const SESSION_COOKIE_NAME = 'session';
+/** Reads the user from Firestore, so role and status changes apply at once. */
+export async function getActiveUser(uid: string): Promise<SessionUser | null> {
+  const snapshot = await adminDb.collection('usuarios').doc(uid).get();
+  const data = snapshot.data();
 
-export async function getSessionCookie() {
-  const cookieStore = await cookies();
-  return cookieStore.get(SESSION_COOKIE_NAME)?.value;
-}
-
-export async function getCurrentUser(): Promise<SessionUser | null> {
-  try {
-    // Primero intentar obtener de la cookie de usuario
-    const cookieStore = await cookies();
-    const userCookie = cookieStore.get('session-user')?.value;
-
-    if (userCookie) {
-      try {
-        const userData = JSON.parse(userCookie);
-        return {
-          uid: userData.id,
-          email: userData.email || `${userData.nombre}@ujier.local`,
-          role: userData.rol as AppRole,
-        };
-      } catch (parseError) {
-        console.error('Error parsing user cookie:', parseError);
-      }
-    }
-
-    // Fallback: intentar con session cookie/token
-    const session = await getSessionCookie();
-    if (!session) return null;
-
-    try {
-      // Intentar como session cookie primero
-      const decoded: DecodedIdToken = await adminAuth.verifySessionCookie(
-        session,
-        true
-      );
-
-      // Check if the role is in the token claims
-      const maybeRole = (decoded as unknown as { rol?: AppRole }).rol;
-      if (maybeRole) {
-        return {
-          uid: decoded.uid,
-          email: decoded.email || undefined,
-          role: maybeRole,
-        };
-      }
-
-      // Fallback: get role from Firestore
-      const snap = await adminDb.collection('usuarios').doc(decoded.uid).get();
-      type UserDoc = { rol?: AppRole };
-      const data = (snap.exists ? (snap.data() as UserDoc) : undefined) || {};
-      const role: AppRole = data.rol ?? 'ujier';
-      return { uid: decoded.uid, email: decoded.email || undefined, role };
-    } catch {
-      // Si falla como session cookie, intentar como custom token
-      try {
-        const decoded = await adminAuth.verifyIdToken(session);
-        const maybeRole = (decoded as unknown as { rol?: AppRole }).rol;
-
-        if (maybeRole) {
-          return {
-            uid: decoded.uid,
-            email: decoded.email || undefined,
-            role: maybeRole,
-          };
-        }
-
-        // Fallback: get role from Firestore
-        const snap = await adminDb
-          .collection('usuarios')
-          .doc(decoded.uid)
-          .get();
-        type UserDoc = { rol?: AppRole };
-        const data = (snap.exists ? (snap.data() as UserDoc) : undefined) || {};
-        const role: AppRole = data.rol ?? 'ujier';
-        return { uid: decoded.uid, email: decoded.email || undefined, role };
-      } catch (tokenError) {
-        console.error('Error verifying token:', tokenError);
-        return null;
-      }
-    }
-  } catch (error) {
-    console.error('Error getting current user:', error);
+  if (!data || (data.activo === false && data.rol !== 'admin')) {
     return null;
   }
+
+  return {
+    id: uid,
+    nombre: data.nombre || 'Usuario',
+    rol: data.rol || 'ujier',
+    email: data.email || `${data.nombre}@ujier.local`,
+    activo: data.activo ?? true,
+  };
+}
+
+const getVerifiedUid = async (session: string) => {
+  try {
+    const { uid } = await adminAuth.verifySessionCookie(session, true);
+    return uid;
+  } catch {
+    return null;
+  }
+};
+
+/** The user of the current request, from the signed session cookie only. */
+export async function getCurrentUser(): Promise<SessionUser | null> {
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const uid = session ? await getVerifiedUid(session) : null;
+
+  return uid ? getActiveUser(uid) : null;
 }
 
 export function canAccess(

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Badge } from '@/shared/ui/badge';
+import { startSession } from '@/shared/lib/auth-client';
 import {
   LogIn,
   User,
@@ -78,14 +79,12 @@ function LoginForm() {
     setError(null);
 
     try {
-      // Autenticar y crear sesión en un solo paso
       const response = await fetch('/api/auth/usuarios-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nombre: nombre.trim(),
           password: password.trim(),
-          createSession: true,
         }),
       });
 
@@ -96,13 +95,7 @@ function LoginForm() {
         return;
       }
 
-      if (!data.success) {
-        setError(data.error || 'Error de autenticación');
-        return;
-      }
-
-      // Esperar un poco para que las cookies se establezcan
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await startSession(data.customToken);
 
       // Usar window.location.href para forzar una recarga completa
       // Esto asegura que el middleware vea las cookies correctamente

@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-
-const SESSION_COOKIE_NAME = 'session';
+import { SESSION_COOKIE_NAME } from '@/shared/lib/session-cookie';
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -20,12 +19,9 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Verificar si hay sesión básica
-  const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME);
-  const userCookie = req.cookies.get('session-user');
-  const hasSession = sessionCookie || userCookie;
-
-  if (!hasSession) {
+  // Solo redirige a quien no tiene cookie. La sesión se verifica en el servidor
+  // (getCurrentUser), porque firebase-admin no corre en este runtime.
+  if (!req.cookies.has(SESSION_COOKIE_NAME)) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('next', pathname);

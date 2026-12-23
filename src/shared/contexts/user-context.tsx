@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { endSession, hasFirebaseSession } from '@/shared/lib/auth-client';
 import type { Permission } from '@/shared/types/permisos';
 
 interface User {
@@ -35,7 +36,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
       if (response.ok) {
         const data = await response.json();
-        if (data.user) {
+        // Firestore exige la sesión de Firebase Auth, no solo la del servidor
+        if (data.user && (await hasFirebaseSession(data.user.id))) {
           const userInfo: User = {
             id: data.user.id,
             nombre: data.user.nombre,
@@ -70,22 +72,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = async () => {
-    try {
-      // Llamar al endpoint de logout para limpiar cookies del servidor
-      await fetch('/api/auth/session', {
-        method: 'DELETE',
-      });
-
-      setUser(null);
-      localStorage.removeItem('currentUser');
-      window.location.href = '/login';
-    } catch (error) {
-      console.error('Error durante el logout:', error);
-      // Incluso si hay error, limpiar el estado local
-      setUser(null);
-      localStorage.removeItem('currentUser');
-      window.location.href = '/login';
-    }
+    await endSession();
+    setUser(null);
+    localStorage.removeItem('currentUser');
+    window.location.href = '/login';
   };
 
   const value = {
