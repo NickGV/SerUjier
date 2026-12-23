@@ -63,3 +63,6 @@ skills-lock.json
 # Solo pnpm: evita que un `npm install`/`yarn` accidental recree un lockfile rival
 package-lock.json
 yarn.lock
+
+# firebase emulators
+*-debug.log
