@@ -7,6 +7,7 @@ type Write = () => void;
 export const createFakeDb = () => {
   const store = new Map<string, Data>();
   let created = 0;
+  let lastTransaction: Promise<unknown> = Promise.resolve();
 
   const docRef = (path: string) => {
     const [, id] = path.split('/');
@@ -55,11 +56,18 @@ export const createFakeDb = () => {
     },
   });
 
-  const writer = (writes: Write[]) => ({
-    set: (ref: Ref, data: Data) => writes.push(() => ref.now.set(data)),
-    update: (ref: Ref, data: Data) => writes.push(() => ref.now.update(data)),
-    delete: (ref: Ref) => writes.push(() => ref.now.delete()),
-  });
+  const writer = (writes: Write[]) => {
+    const add = (write: Write) => {
+      writes.push(write);
+      return api;
+    };
+    const api = {
+      set: (ref: Ref, data: Data) => add(() => ref.now.set(data)),
+      update: (ref: Ref, data: Data) => add(() => ref.now.update(data)),
+      delete: (ref: Ref) => add(() => ref.now.delete()),
+    };
+    return api;
+  };
 
   return {
     store,
@@ -76,16 +84,21 @@ export const createFakeDb = () => {
         commit: async () => writes.forEach((write) => write()),
       };
     },
-    runTransaction: async <T>(
+    // One at a time: the real ones retry until they do not overlap
+    runTransaction: <T>(
       run: (
         transaction: ReturnType<typeof writer> & {
           get: (ref: Ref) => ReturnType<Ref['get']>;
         }
       ) => Promise<T>
-    ) => {
-      const writes: Write[] = [];
-      const result = await run({ ...writer(writes), get: (ref) => ref.get() });
-      writes.forEach((write) => write());
+    ): Promise<T> => {
+      const result = lastTransaction.then(async () => {
+        const writes: Write[] = [];
+        const value = await run({ ...writer(writes), get: (ref) => ref.get() });
+        writes.forEach((write) => write());
+        return value;
+      });
+      lastTransaction = result.catch(() => {});
       return result;
     },
   };

@@ -1,5 +1,32 @@
 import type { NextConfig } from 'next';
 
+const isDev = process.env.NODE_ENV === 'development';
+
+/**
+ * Limits what a page can load and where it can send data. Inline scripts stay
+ * allowed because Next.js needs them on static pages: a nonce would make every
+ * page render on each request.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // WebAssembly lays out the PDF exports. In development, Next.js needs eval
+  // and Vercel Analytics loads its debug script from another host.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${
+    isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''
+  }`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  // The PDF library starts a worker from a blob and loads its WebAssembly
+  // from a data: address
+  "worker-src 'self' blob:",
+  "connect-src 'self' data: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
 const config = {
   reactStrictMode: true,
   experimental: {
@@ -45,6 +72,10 @@ const config = {
       {
         source: '/:path*',
         headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy,
+          },
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on',

@@ -174,10 +174,26 @@ describe('PATCH /api/usuarios/[id]', () => {
     expect((await update('plain', { nombre: 'Q' })).status).toBe(401);
   });
 
+  it('lets in a user who was blocked for too many attempts', async () => {
+    store.set('intentosLogin/plain', { total: 50 });
+
+    await update('plain', { nombre: 'x' });
+    expect(store.has('intentosLogin/plain')).toBe(true);
+    await update('plain', { password: 'nueva' });
+    expect(store.has('intentosLogin/plain')).toBe(false);
+  });
+
   it('keeps the sessions after any other change', async () => {
     await update('plain', { nombre: 'x', rol: 'directiva', activo: false });
 
     expect(stored('plain')).not.toHaveProperty('sesionesDesde');
+  });
+
+  it('activates a user that had no status', async () => {
+    store.set('usuarios/old', { nombre: 'old', rol: 'ujier' });
+
+    expect((await update('old', { activo: true })).status).toBe(200);
+    expect(stored('old')?.activo).toBe(true);
   });
 
   it('stores the role of a user that had none', async () => {

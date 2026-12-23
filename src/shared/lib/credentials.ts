@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { FieldValue, type WriteBatch } from 'firebase-admin/firestore';
 import { adminDb } from '@/shared/lib/firebase-admin';
+import { attemptsDoc } from '@/shared/lib/login-attempts';
 
 /**
  * Password hashes live apart from `usuarios`, which the browser reads. The
@@ -28,10 +29,11 @@ export async function setPassword(
     hash: await bcrypt.hash(password, 10),
     updatedAt: new Date().toISOString(),
   });
+  batch.delete(attemptsDoc(uid));
 }
 
 export const deletePassword = (batch: WriteBatch, uid: string) =>
-  batch.delete(credencialDoc(uid));
+  batch.delete(credencialDoc(uid)).delete(attemptsDoc(uid));
 
 /** The first version stored a reversible encoding instead of a hash. */
 const encodeReversible = (password: string) =>

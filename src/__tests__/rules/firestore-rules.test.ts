@@ -51,6 +51,7 @@ const CONTEO = {
 const DOCS: Record<string, object> = {
   'usuarios/ana': { nombre: 'Ana', rol: 'ujier', activo: true },
   'credenciales/one': { hash: 'x' },
+  'intentosLogin/one': { total: 1 },
   'amigos/one': PERSON,
   'heRestauracion/one': PERSON,
   'miembros/one': MIEMBRO,
@@ -206,6 +207,8 @@ describe('who can do what', () => {
     ],
     ['read password hashes', read('credenciales'), nobody],
     ['write password hashes', edit('credenciales', { hash: 'y' }), nobody],
+    ['read sign-in attempts', read('intentosLogin'), nobody],
+    ['reset sign-in attempts', remove('intentosLogin'), nobody],
     ['read an unknown collection', read('conteo'), nobody],
     ['write an unknown collection', create('conteo', { a: 1 }), nobody],
   ];
@@ -266,6 +269,8 @@ describe('access follows the stored user, not the token', () => {
 
   it.each([
     ['is deactivated', { rol: 'directiva', activo: false }],
+    ['has no status', { rol: 'directiva' }],
+    ['has an empty status', { rol: 'directiva', activo: null }],
     [
       'gets a new password',
       { rol: 'admin', activo: true, sesionesDesde: SIGNED_IN_AT + 1 },

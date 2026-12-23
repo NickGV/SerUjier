@@ -12,6 +12,10 @@ export interface SessionUser {
   activo: boolean;
 }
 
+/** Admins always are, so that nobody can lock them all out. */
+export const isActive = (data: { activo?: unknown; rol?: unknown }) =>
+  data.activo === true || data.rol === 'admin';
+
 /** What the server put in the token when the user typed the password. */
 export interface SignIn {
   uid: string;
@@ -29,7 +33,7 @@ export async function getActiveUser({
   const snapshot = await adminDb.collection('usuarios').doc(uid).get();
   const data = snapshot.data();
 
-  if (!data || (data.activo === false && data.rol !== 'admin')) {
+  if (!data || !isActive(data)) {
     return null;
   }
   // Signed in with an earlier password
@@ -42,7 +46,7 @@ export async function getActiveUser({
     nombre: data.nombre || 'Usuario',
     rol: data.rol || 'ujier',
     email: data.email || `${data.nombre}@ujier.local`,
-    activo: data.activo ?? true,
+    activo: data.activo === true,
   };
 }
 

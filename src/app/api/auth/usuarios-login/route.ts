@@ -1,87 +1,68 @@
 import { NextResponse } from 'next/server';
+import { isActive } from '@/shared/lib/auth';
 import { checkPassword } from '@/shared/lib/credentials';
-import { adminDb, adminAuth } from '@/shared/lib/firebase-admin';
+import { adminAuth } from '@/shared/lib/firebase-admin';
+import { countAttempt, forgetAttempts } from '@/shared/lib/login-attempts';
+import {
+  HttpError,
+  parseNombre,
+  parsePassword,
+  readBody,
+  respond,
+  usuariosCollection,
+} from '@/shared/lib/usuarios-server';
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  try {
-    const usuariosSnapshot = await adminDb.collection('usuarios').get();
-    const usuarios = usuariosSnapshot.docs.map((doc) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { password, ...data } = doc.data();
-      return { id: doc.id, ...data };
-    });
+/** Public: the login page offers these names. */
+export const GET = () =>
+  respond(async () => {
+    const { docs } = await usuariosCollection().get();
+    const usuarios = docs
+      .filter((doc) => isActive(doc.data()))
+      .map((doc) => ({ id: doc.id, nombre: doc.data().nombre }));
 
     return NextResponse.json({ usuarios });
-  } catch (error) {
-    console.error('Error fetching usuarios:', error);
-    return NextResponse.json(
-      { error: 'Error al obtener usuarios' },
-      { status: 500 }
-    );
-  }
-}
+  });
 
-export async function POST(req: Request) {
-  // Antes de leer la contraseña: si cambia mientras tanto, esta sesión no vale
-  const inicioSesion = Date.now();
-  try {
-    const { nombre, password } = await req.json();
+// The same for every reason, so it does not tell which part was wrong
+const refused = () => new HttpError(401, 'Usuario o contraseña incorrectos');
 
-    if (!nombre || !password) {
-      return NextResponse.json(
-        { error: 'Nombre y contraseña son requeridos' },
-        { status: 400 }
-      );
-    }
+export const POST = (req: Request) =>
+  respond(async () => {
+    // Before reading the password: if it changes meanwhile, this sign-in is old
+    const inicioSesion = Date.now();
+    const body = await readBody(req);
+    const nombre = parseNombre(body.nombre);
+    const password = parsePassword(body.password);
 
-    // Buscar usuario por nombre
-    const usuariosSnapshot = await adminDb
-      .collection('usuarios')
-      .where('nombre', '==', nombre.trim())
+    const { docs } = await usuariosCollection()
+      .where('nombre', '==', nombre)
       .get();
+    const user = docs[0];
+    if (!user || !isActive(user.data())) {
+      throw refused();
+    }
 
-    if (usuariosSnapshot.empty) {
-      return NextResponse.json(
-        { error: 'Usuario no encontrado' },
-        { status: 401 }
+    // Vercel sets this header, so a visitor cannot choose its value
+    const address =
+      req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+    const minutes = await countAttempt(user.id, address);
+    if (minutes > 0) {
+      throw new HttpError(
+        429,
+        `Demasiados intentos. Intente nuevamente en ${minutes} min.`
       );
     }
-
-    const userDoc = usuariosSnapshot.docs[0];
-    const userData = userDoc.data();
-
-    // Verificar si el usuario está activo (los admins siempre están activos)
-    if (!userData.activo && userData.rol !== 'admin') {
-      return NextResponse.json({ error: 'Usuario inactivo' }, { status: 401 });
+    if (!(await checkPassword(user.id, password, user.data().password))) {
+      throw refused();
     }
+    await forgetAttempts(user.id, address);
 
-    // Verificar contraseña
-    const isValidPassword = await checkPassword(
-      userDoc.id,
-      password,
-      userData.password
-    );
-    if (!isValidPassword) {
-      return NextResponse.json(
-        { error: 'Contraseña incorrecta' },
-        { status: 401 }
-      );
-    }
-
-    // El navegador cambia este token por una sesión en /api/auth/session
-    const customToken = await adminAuth.createCustomToken(userDoc.id, {
+    // The browser exchanges this token for a session in /api/auth/session
+    const customToken = await adminAuth.createCustomToken(user.id, {
       inicioSesion,
     });
-
     return NextResponse.json({ success: true, customToken });
-  } catch (error) {
-    console.error('Error authenticating user:', error);
-    return NextResponse.json(
-      { error: 'Error al autenticar usuario' },
-      { status: 500 }
-    );
-  }
-}
+  });
