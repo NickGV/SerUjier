@@ -44,5 +44,5 @@ export function useUsuarioDetail(id: string) {
     }
   }, [id]);
 
-  return { ujier, loading, error, setError, editedUsuario, setEditedUsuario };
+  return { ujier, loading, error, editedUsuario, setEditedUsuario };
 }

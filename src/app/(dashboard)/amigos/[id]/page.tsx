@@ -34,6 +34,7 @@ import {
   updateAmigo,
 } from '@/shared/firebase/amigos';
 import { type Amigo } from '@/types/amigos';
+import { parseFecha } from '@/shared/lib/dates';
 
 const AmigoDetail = () => {
   const params = useParams();
@@ -160,7 +161,7 @@ const AmigoDetail = () => {
     );
   }
 
-  const registro = amigo.fechaRegistro ? new Date(amigo.fechaRegistro) : null;
+  const registro = amigo.fechaRegistro ? parseFecha(amigo.fechaRegistro) : null;
   const fechaRegistro =
     registro?.toLocaleDateString('es-ES', {
       year: 'numeric',

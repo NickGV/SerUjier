@@ -172,6 +172,18 @@ describe('exportAmigosToCSV', () => {
     expect(lines.length).toBe(1); // Only headers, no data rows
   });
 
+  it('shows the day of a date without a time', () => {
+    exportAmigosToCSV([
+      {
+        id: '1',
+        nombre: 'Test',
+        migratedFrom: null,
+        fechaRegistro: '2026-12-23',
+      },
+    ]);
+    expect(blobContent[0] as string).toContain('Test,,,23/12/2026,Directo');
+  });
+
   it('shows "N/A" for fechaRegistro when it is undefined', () => {
     const amigoSinFecha: Amigo[] = [
       {

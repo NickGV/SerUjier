@@ -1,5 +1,6 @@
 import type { EditedUsuario, Ujier } from '@/features/ujieres/lib/types';
 import { updateUsuario } from '@/shared/firebase/usuarios';
+import { toast } from 'sonner';
 
 interface SaveUsuarioDetailOptions {
   ujier: Ujier | null;
@@ -7,8 +8,9 @@ interface SaveUsuarioDetailOptions {
   canEditFullProfile: boolean;
   canEditLimitedFields: boolean;
   canToggleStatus: boolean;
+  currentUserId: string | undefined;
+  logout: () => void;
   onSaved: () => void;
-  onError: (message: string) => void;
 }
 
 /** Sends only the fields the current person is allowed to change. */
@@ -18,8 +20,9 @@ export function useSaveUsuarioDetail({
   canEditFullProfile,
   canEditLimitedFields,
   canToggleStatus,
+  currentUserId,
+  logout,
   onSaved,
-  onError,
 }: SaveUsuarioDetailOptions) {
   const handleSave = async () => {
     if (!ujier) return;
@@ -47,10 +50,16 @@ export function useSaveUsuarioDetail({
       }
 
       await updateUsuario(ujier.id, dataToUpdate);
+
+      // A new password ends the sessions of the account, this one included
+      if (ujier.id === currentUserId && dataToUpdate.password) {
+        logout();
+        return;
+      }
       onSaved();
     } catch (err) {
       console.error('Error updating usuario:', err);
-      onError(
+      toast.error(
         err instanceof Error ? err.message : 'Error al actualizar usuario'
       );
     }

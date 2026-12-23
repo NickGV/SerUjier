@@ -101,7 +101,7 @@ const row = (
 const asistentes = [
   row('Caro', 'Amigos', 'amigo', 'Asistió'),
   row('Eli', 'Hermanos', 'miembro', 'Asistió'),
-  row('Gabo', 'Ninos', 'miembro', 'Asistió'),
+  row('Gabo', 'Niños', 'miembro', 'Asistió'),
   row('Juan', 'Hermanos Visitas', 'miembro', 'Asistió'),
 ];
 const faltantes = [
@@ -217,6 +217,19 @@ it('filters by name, attendance and category, and clears', async () => {
 
   click('Limpiar Filtros');
   expect(shown()).toHaveLength(8);
+});
+
+it.each([
+  ['came', [{ id: 'm3', nombre: 'Gabo' }]],
+  ['did not come', []],
+])('filters a child who %s', async (_when, ninos) => {
+  mockGetRecord.mockResolvedValue({
+    ...record,
+    miembrosAsistieron: { ...record.miembrosAsistieron, ninos },
+  });
+  await open();
+  await select(1, 'Niños');
+  expect(shown()).toEqual(['Gabo']);
 });
 
 it.each([

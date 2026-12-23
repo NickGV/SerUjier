@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { useAsistentesDelDia } from '@/features/asistencia/hooks/use-asistentes-del-dia';
 import { useConteoData } from '@/features/asistencia/hooks/use-conteo-data';
 import { useConteoDialogs } from '@/features/asistencia/hooks/use-conteo-dialogs';
-import { type ConteoState } from '@/features/asistencia/types';
 import { fetchMiembros } from '@/shared/firebase';
 
 jest.mock('@/shared/firebase', () => ({
@@ -54,7 +53,6 @@ describe('useAsistentesDelDia', () => {
     const updateConteo = jest.fn();
     const { result } = renderHook(() =>
       useAsistentesDelDia({
-        conteoState: { hermanosDelDia: [] } as unknown as ConteoState,
         updateConteo,
         setAmigos: jest.fn(),
         setHeRestauracion: jest.fn(),

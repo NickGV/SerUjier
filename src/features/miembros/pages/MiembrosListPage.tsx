@@ -27,13 +27,12 @@ export default function MiembrosListPage() {
     canDelete,
     isLoading: permisosLoading,
   } = useModulePermissions('miembros');
-  const { miembros, setMiembros, loading, error, setError } = useMiembros();
+  const { miembros, setMiembros, loading, error } = useMiembros();
   const filters = useMiembrosFilters(miembros);
   const creation = useAddMiembro({
     canCreate,
     miembros,
     setMiembros,
-    setError,
   });
   const edition = useEditMiembro(canEdit, setMiembros);
   const deletion = useDeleteMiembro(canDelete, setMiembros);

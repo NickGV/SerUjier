@@ -68,7 +68,10 @@ export function getAllAsistentes(
             asistentes.push({
               id: miembro.id,
               nombre: miembro.nombre,
-              categoria: categoria.charAt(0).toUpperCase() + categoria.slice(1),
+              categoria:
+                categoria === 'ninos'
+                  ? 'Niños'
+                  : categoria.charAt(0).toUpperCase() + categoria.slice(1),
               tipo: 'miembro',
             });
           });

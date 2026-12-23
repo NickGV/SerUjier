@@ -24,8 +24,8 @@ export function DeleteUsuarioDialog({
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-gray-700">
-            Estás seguro de que deseas eliminar este usuario? Esta acción no no
-            se puede deshacer.
+            ¿Estás seguro de que deseas eliminar este usuario? Esta acción no se
+            puede deshacer.
           </p>
           <div className="flex gap-2">
             <Button

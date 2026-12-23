@@ -208,18 +208,20 @@ describe('miembros list page', () => {
     );
   });
 
-  it('replaces the page with an error when creating fails', async () => {
+  it('keeps the page and the draft when creating fails', async () => {
     mockAdd.mockRejectedValue(new Error('x'));
     await open();
     fireEvent.click(screen.getByRole('button', { name: /Agregar Nuevo/ }));
     type('Nombre del miembro', 'Beto');
     fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
 
-    expect(
-      await screen.findByText('Error al agregar miembro')
-    ).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith(
-      'Error al agregar el miembro. Intente nuevamente.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Error al agregar el miembro. Intente nuevamente.'
+      )
+    );
+    expect(screen.getByPlaceholderText('Nombre del miembro')).toHaveValue(
+      'Beto'
     );
     expect(console.error).toHaveBeenCalledWith(
       'Error adding miembro:',

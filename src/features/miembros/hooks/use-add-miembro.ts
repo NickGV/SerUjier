@@ -23,14 +23,12 @@ interface UseAddMiembroOptions {
   canCreate: boolean;
   miembros: Miembro[];
   setMiembros: (miembros: Miembro[]) => void;
-  setError: (error: string) => void;
 }
 
 export function useAddMiembro({
   canCreate,
   miembros,
   setMiembros,
-  setError,
 }: UseAddMiembroOptions) {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMiembro, setNewMiembro] = useState<NewMiembro>(EMPTY_MIEMBRO);
@@ -54,7 +52,6 @@ export function useAddMiembro({
         toast.success('Miembro agregado exitosamente');
       } catch (err) {
         console.error('Error adding miembro:', err);
-        setError('Error al agregar miembro');
         toast.error('Error al agregar el miembro. Intente nuevamente.');
       }
     }

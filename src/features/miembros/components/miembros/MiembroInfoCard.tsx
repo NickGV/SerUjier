@@ -14,6 +14,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { parseFecha } from '@/shared/lib/dates';
 
 const getCategoriaIcon = (categoria: string) => {
   switch (categoria) {
@@ -79,11 +80,14 @@ export function MiembroInfoCard({ miembro }: MiembroInfoCardProps) {
             </p>
             <p className="text-gray-600">
               {miembro.fechaRegistro
-                ? new Date(miembro.fechaRegistro).toLocaleDateString('es-ES', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })
+                ? parseFecha(miembro.fechaRegistro).toLocaleDateString(
+                    'es-ES',
+                    {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    }
+                  )
                 : 'N/A'}
             </p>
           </div>

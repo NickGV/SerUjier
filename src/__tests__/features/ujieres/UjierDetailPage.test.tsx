@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 
 const mockBack = jest.fn();
+const mockLogout = jest.fn();
 let mockUser = { id: 'me', rol: 'admin' };
 const mockPermisos = jest.fn();
 const mockGet = jest.fn();
@@ -11,7 +13,7 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ back: mockBack, push: jest.fn() }),
 }));
 jest.mock('@/shared/contexts/user-context', () => ({
-  useUser: () => ({ user: mockUser, isLoading: false }),
+  useUser: () => ({ user: mockUser, isLoading: false, logout: mockLogout }),
 }));
 jest.mock('@/shared/firebase/permisos', () => ({
   getPermisosUsuario: (...args: unknown[]) => mockPermisos(...args),
@@ -158,6 +160,24 @@ describe('an admin', () => {
     });
   });
 
+  it('signs out after changing the own password', async () => {
+    mockUser = { id: 'z', rol: 'admin' };
+    await open();
+    changeEverything();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(mockLogout).toHaveBeenCalled());
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('stays signed in after changing only the own name', async () => {
+    mockUser = { id: 'z', rol: 'admin' };
+    await open();
+    fireEvent.change(name(), { target: { value: 'Zoe R' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
   it.each(['admin', 'directiva'])('cannot deactivate a %s', async (rol) => {
     mockGet.mockResolvedValue({ ...zoe, rol });
     await open();
@@ -172,17 +192,23 @@ describe('an admin', () => {
   it.each([
     [new Error('No se puede'), 'No se puede'],
     ['x', 'Error al actualizar usuario'],
-  ])('shows the save failure %s', async (failure, message) => {
-    mockUpdate.mockRejectedValue(failure);
-    await open();
-    fireEvent.click(saveButton());
-    expect(await screen.findByText(message)).toBeVisible();
-    expect(console.error).toHaveBeenCalledWith(
-      'Error updating usuario:',
-      failure
-    );
-    expect(mockBack).not.toHaveBeenCalled();
-  });
+  ])(
+    'reports the save failure %s and keeps the form',
+    async (failure, message) => {
+      mockUpdate.mockRejectedValue(failure);
+      await open();
+      changeEverything();
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+      expect(name()).toHaveValue('Zoe R');
+      expect(password()).toHaveValue('nueva');
+      expect(console.error).toHaveBeenCalledWith(
+        'Error updating usuario:',
+        failure
+      );
+      expect(mockBack).not.toHaveBeenCalled();
+    }
+  );
 
   it.each(['Cancelar', 'Volver'])('leaves with %s', async (label) => {
     await open();

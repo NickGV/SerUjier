@@ -32,7 +32,6 @@ describe('miembros hooks guards', () => {
         canCreate,
         miembros: [],
         setMiembros: jest.fn(),
-        setError: jest.fn(),
       })
     );
 

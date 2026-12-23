@@ -5,7 +5,6 @@ import {
   computeTopFaltantes,
   filterRecordsByDateRange,
   normalizeHistorialRecord,
-  todayISODate,
   toEpochDay,
   type AttendeeBuckets,
   type HistorialRecordRaw,
@@ -95,21 +94,6 @@ describe('normalizeHistorialRecord', () => {
     expect(record.hermanosVisitasAsistieron).toEqual([
       { id: 'h1', nombre: 'Hno' },
     ]);
-  });
-});
-
-describe('todayISODate', () => {
-  it('formats a given date as local YYYY-MM-DD', () => {
-    expect(todayISODate(new Date(2026, 0, 5))).toBe('2026-01-05');
-  });
-
-  it('pads single-digit months and days', () => {
-    expect(todayISODate(new Date(2026, 8, 9))).toBe('2026-09-09');
-  });
-
-  it('never shifts to the next UTC day for a late-evening local time', () => {
-    // 23:30 local time must still report the same local calendar day.
-    expect(todayISODate(new Date(2026, 5, 15, 23, 30))).toBe('2026-06-15');
   });
 });
 

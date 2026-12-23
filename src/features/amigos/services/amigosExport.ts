@@ -1,6 +1,7 @@
 'use client';
 
 import { type Amigo } from '@/types/amigos';
+import { parseFecha, todayISODate } from '@/shared/lib/dates';
 
 /**
  * Formats a date string for CSV output
@@ -8,7 +9,7 @@ import { type Amigo } from '@/types/amigos';
 function formatDate(dateStr?: string): string {
   if (!dateStr) return 'N/A';
   try {
-    return new Date(dateStr).toLocaleDateString('es-ES', {
+    return parseFecha(dateStr).toLocaleDateString('es-ES', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -71,10 +72,7 @@ export function exportAmigosToCSV(amigos: Amigo[]): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute(
-    'download',
-    `amigos_${new Date().toISOString().split('T')[0]}.csv`
-  );
+  link.setAttribute('download', `amigos_${todayISODate()}.csv`);
 
   // Trigger download
   document.body.appendChild(link);

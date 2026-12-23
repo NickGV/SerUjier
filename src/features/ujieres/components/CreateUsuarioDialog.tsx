@@ -51,7 +51,7 @@ export function CreateUsuarioDialog({
               Nombre Completo *
             </label>
             <Input
-              placeholder="Ej: Ana Mar?a Gonz?lez"
+              placeholder="Ej: Ana María González"
               value={newUsuario.nombre}
               onChange={(e) =>
                 onChange({ ...newUsuario, nombre: e.target.value })
