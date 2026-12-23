@@ -100,7 +100,7 @@ describe('POST /api/auth/usuarios-login', () => {
     });
     expect(res.headers.getSetCookie()).toEqual([]);
     expect(mockAuth.createCustomToken).toHaveBeenCalledWith('u1', {
-      rol: 'ujier',
+      inicioSesion: expect.any(Number),
     });
   });
 
@@ -155,6 +155,22 @@ describe('POST /api/auth/session', () => {
     await postSession(post({ idToken: 'id:u1' }));
 
     expect(mockAuth.verifyIdToken).toHaveBeenCalledWith('id:u1', true);
+  });
+
+  it('rejects a sign-in made before the password changed', async () => {
+    usuarios.set('u1', { ...usuarios.get('u1'), sesionesDesde: 2000 });
+    const signedInAt = async (inicioSesion?: number) => {
+      mockAuth.verifyIdToken.mockResolvedValueOnce({
+        uid: 'u1',
+        auth_time: nowInSeconds(),
+        inicioSesion,
+      });
+      return (await postSession(post({ idToken: 'id:u1' }))).status;
+    };
+
+    expect(await signedInAt(1999)).toBe(403);
+    expect(await signedInAt(undefined)).toBe(403);
+    expect(await signedInAt(2000)).toBe(200);
   });
 
   it('lets an admin in even when marked inactive', async () => {
@@ -232,6 +248,19 @@ describe('GET /api/auth/check-session', () => {
   it('returns no user without a cookie', async () => {
     expect(await currentUser()).toBeNull();
   });
+});
+
+it('ends an open session when the password changes', async () => {
+  cookieJar.set('session', 'signed:id:u1');
+  mockAuth.verifySessionCookie.mockResolvedValue({
+    uid: 'u1',
+    inicioSesion: 1999,
+  });
+  const currentUser = async () => (await (await checkSession()).json()).user;
+
+  expect(await currentUser()).not.toBeNull();
+  usuarios.set('u1', { ...usuarios.get('u1'), sesionesDesde: 2000 });
+  expect(await currentUser()).toBeNull();
 });
 
 describe('DELETE /api/auth/session', () => {

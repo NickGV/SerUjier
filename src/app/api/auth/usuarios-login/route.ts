@@ -43,6 +43,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  // Antes de leer la contraseña: si cambia mientras tanto, esta sesión no vale
+  const inicioSesion = Date.now();
   try {
     const { nombre, password } = await req.json();
 
@@ -98,7 +100,7 @@ export async function POST(req: Request) {
 
     // El navegador cambia este token por una sesión en /api/auth/session
     const customToken = await adminAuth.createCustomToken(userDoc.id, {
-      rol: userData.rol,
+      inicioSesion,
     });
 
     return NextResponse.json({ success: true, customToken });

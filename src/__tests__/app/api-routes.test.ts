@@ -19,6 +19,9 @@ describe('API route inventory', () => {
       '/api/auth/session',
       '/api/auth/usuarios-login',
       '/api/health',
+      '/api/usuarios',
+      '/api/usuarios/[id]',
+      '/api/usuarios/[id]/permisos',
     ]);
   });
 });

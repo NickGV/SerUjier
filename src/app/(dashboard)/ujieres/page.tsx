@@ -4,13 +4,13 @@ import { PermisosDialog } from '@/features/ujieres/components/PermisosDialog';
 import { RoleGuard } from '@/shared/components/role-guard';
 import { useUser } from '@/shared/contexts/user-context';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
-import { sortByNombre } from '@/shared/lib/sort-utils';
 import {
   addUjier,
   deleteUjier,
   fetchUjieres,
   updateUjier,
-} from '@/shared/lib/utils';
+} from '@/shared/firebase/usuarios';
+import { sortByNombre } from '@/shared/lib/sort-utils';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -57,6 +57,9 @@ interface Ujier {
   fechaCreacion: string;
 }
 
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : 'Error del servidor';
+
 export default function UjieresPage() {
   return (
     <RoleGuard requiredPermission="usuarios.view">
@@ -66,7 +69,7 @@ export default function UjieresPage() {
 }
 
 function UjieresContent() {
-  const { user } = useUser();
+  const { user, logout } = useUser();
   const [ujieres, setUjieres] = useState<Ujier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,20 +155,14 @@ function UjieresContent() {
     }
 
     try {
-      const nuevoUsuario = {
-        ...newUsuario,
-        activo: true,
-        fechaCreacion: new Date().toISOString(),
-      };
-      const result = await addUjier(nuevoUsuario);
-      setUjieres([...ujieres, { ...nuevoUsuario, id: result.id }]);
+      await addUjier(newUsuario);
+      setUjieres(await fetchUjieres());
       setNewUsuario({ nombre: '', password: '', rol: 'ujier' });
       setIsAddDialogOpen(false);
       toast.success('Usuario agregado exitosamente');
     } catch (err) {
       console.error('Error adding usuario:', err);
-      setError('Error al agregar usuario');
-      toast.error('Error al agregar el usuario. Intente nuevamente.');
+      toast.error(errorMessage(err));
     }
   };
 
@@ -187,8 +184,7 @@ function UjieresContent() {
       );
     } catch (err) {
       console.error('Error updating usuario:', err);
-      setError('Error al actualizar usuario');
-      toast.error('Error al actualizar el estado del usuario.');
+      toast.error(errorMessage(err));
     }
   };
 
@@ -211,7 +207,7 @@ function UjieresContent() {
       toast.success('Usuario eliminado exitosamente');
     } catch (error) {
       console.error('Error al eliminar usuario:', error);
-      toast.error('Error al eliminar el usuario. Intente nuevamente.');
+      toast.error(errorMessage(error));
     } finally {
       setIsDeleting(false);
     }
@@ -244,16 +240,19 @@ function UjieresContent() {
 
     setIsSaving(true);
     try {
-      const { id, password, ...restData } = editingUsuario;
-      // Solo incluir la contraseña si el admin escribió una nueva
-      // Si está vacía, mantener la existente (no mandar el campo)
-      const updateData: Partial<Ujier> & { password?: string } = {
-        ...restData,
-      };
-      if (password?.trim()) {
-        updateData.password = password;
+      const { id, nombre, password, rol, activo } = editingUsuario;
+      await updateUjier(id, {
+        nombre,
+        rol,
+        activo,
+        // Vacía significa mantener la contraseña actual
+        password: password?.trim() ? password : undefined,
+      });
+
+      if (id === user?.id && password?.trim()) {
+        logout();
+        return;
       }
-      await updateUjier(id, updateData);
 
       // Recargar los datos
       const updatedData = await fetchUjieres();
@@ -262,7 +261,7 @@ function UjieresContent() {
       toast.success('Usuario actualizado exitosamente');
     } catch (error) {
       console.error('Error al actualizar usuario:', error);
-      toast.error('Error al actualizar el usuario. Intente nuevamente.');
+      toast.error(errorMessage(error));
     } finally {
       setIsSaving(false);
     }
@@ -482,6 +481,7 @@ function UjieresContent() {
                 </label>
                 <Select
                   value={newUsuario.rol}
+                  disabled={!isAdmin}
                   onValueChange={(value: 'admin' | 'directiva' | 'ujier') =>
                     setNewUsuario({ ...newUsuario, rol: value })
                   }
@@ -643,6 +643,7 @@ function UjieresContent() {
                   {/* Botones de editar y eliminar */}
                   {canEdit && (
                     <Button
+                      aria-label={`Editar a ${usuario.nombre}`}
                       variant="outline"
                       size="sm"
                       className="bg-transparent border-blue-200 text-blue-700 hover:bg-blue-50"
@@ -795,6 +796,8 @@ function UjieresContent() {
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Deja en blanco para mantener la contraseña actual
+                  {editingUsuario.id === user?.id &&
+                    '. Si la cambias, tendrás que iniciar sesión de nuevo'}
                 </p>
               </div>
 
@@ -804,6 +807,7 @@ function UjieresContent() {
                 </label>
                 <Select
                   value={editingUsuario.rol}
+                  disabled={!isAdmin}
                   onValueChange={(value: 'admin' | 'directiva' | 'ujier') =>
                     setEditingUsuario({ ...editingUsuario, rol: value })
                   }
@@ -911,7 +915,6 @@ function UjieresContent() {
         open={permisosDialogOpen}
         onOpenChange={setPermisosDialogOpen}
         usuario={selectedUsuarioPermisos}
-        currentUserId={user?.id || ''}
       />
     </div>
   );
