@@ -8,6 +8,6 @@ export * from './firebase';
 export * from './hooks';
 export * from './lib/firebase';
 export * from './lib/sort-utils';
-export { cn, hashPassword } from './lib/utils';
+export { cn } from './lib/utils';
 export * from './types';
 export * from './ui';

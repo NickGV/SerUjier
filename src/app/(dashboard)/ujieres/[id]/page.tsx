@@ -1,8 +1,8 @@
 'use client';
 
 import { RoleGuard } from '@/shared/components/role-guard';
+import { getUjierById, updateUjier } from '@/shared/firebase/usuarios';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
-import { getUjierById, updateUjier } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -170,7 +170,9 @@ function UjierDetailContent() {
       router.back();
     } catch (err) {
       console.error('Error updating usuario:', err);
-      setError('Error al actualizar usuario');
+      setError(
+        err instanceof Error ? err.message : 'Error al actualizar usuario'
+      );
     }
   };
 

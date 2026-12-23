@@ -5,6 +5,3 @@ export * from './permisos';
 
 export * from './he-restauracion';
 export * from './usuarios';
-
-// También exportamos hashPassword por separado por si se necesita fuera
-export { hashPassword } from './usuarios';

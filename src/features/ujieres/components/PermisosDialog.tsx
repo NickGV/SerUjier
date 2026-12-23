@@ -38,7 +38,6 @@ interface PermisosDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   usuario: Usuario | null;
-  currentUserId: string; // ID del admin que está haciendo cambios
   onPermisosUpdated?: () => void;
 }
 
@@ -46,7 +45,6 @@ export function PermisosDialog({
   open,
   onOpenChange,
   usuario,
-  currentUserId,
   onPermisosUpdated,
 }: PermisosDialogProps) {
   const [selectedPermisos, setSelectedPermisos] = useState<Set<Permission>>(
@@ -140,11 +138,7 @@ export function PermisosDialog({
 
     setIsSaving(true);
     try {
-      await setPermisosUsuario(
-        usuario.id,
-        [...selectedPermisos],
-        currentUserId
-      );
+      await setPermisosUsuario(usuario.id, [...selectedPermisos]);
       setOriginalPermisos(new Set(selectedPermisos));
       setHasChanges(false);
       toast.success('Permisos guardados exitosamente');
