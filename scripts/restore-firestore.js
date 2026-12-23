@@ -23,15 +23,23 @@ const path = require('path');
 const { Timestamp } = require('firebase-admin/firestore');
 
 // ─── Config ────────────────────────────────────────────────────────────────
-const SERVICE_ACCOUNT_PATH = path.resolve(__dirname, '..', 'service-account.json');
+const SERVICE_ACCOUNT_PATH = path.resolve(
+  __dirname,
+  '..',
+  'service-account.json'
+);
 
 if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
   console.error(`❌ No se encuentra ${SERVICE_ACCOUNT_PATH}`);
-  console.error('   Ejecutá: grep FIREBASE_SERVICE_ACCOUNT_BASE64 .env | cut -d= -f2- | base64 -d > service-account.json');
+  console.error(
+    '   Ejecutá: grep FIREBASE_SERVICE_ACCOUNT_BASE64 .env | cut -d= -f2- | base64 -d > service-account.json'
+  );
   process.exit(1);
 }
 
-const serviceAccount = JSON.parse(fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8'));
+const serviceAccount = JSON.parse(
+  fs.readFileSync(SERVICE_ACCOUNT_PATH, 'utf-8')
+);
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
@@ -98,10 +106,7 @@ const BATCH_LIMIT = 150;
 function looksLikeSubcollection(arr) {
   if (!Array.isArray(arr) || arr.length === 0) return false;
   return arr.every(
-    (item) =>
-      item &&
-      typeof item === 'object' &&
-      typeof item.id === 'string'
+    (item) => item && typeof item === 'object' && typeof item.id === 'string'
   );
 }
 
@@ -130,10 +135,7 @@ async function importCollectionRecursive(ref, data) {
 
     // Separar subcolecciones del resto de los campos
     for (const key in docData) {
-      if (
-        Array.isArray(docData[key]) &&
-        looksLikeSubcollection(docData[key])
-      ) {
+      if (Array.isArray(docData[key]) && looksLikeSubcollection(docData[key])) {
         subcollections[key] = docData[key];
         delete docData[key];
       }
@@ -172,9 +174,13 @@ async function importCollectionRecursive(ref, data) {
       const names = collectionsFilter.split(',').map((s) => s.trim());
       const missing = names.filter((n) => !collectionsToRestore.includes(n));
       if (missing.length > 0) {
-        console.warn(`⚠️  Colecciones no encontradas en el backup: ${missing.join(', ')}`);
+        console.warn(
+          `⚠️  Colecciones no encontradas en el backup: ${missing.join(', ')}`
+        );
       }
-      collectionsToRestore = names.filter((n) => collectionsToRestore.includes(n));
+      collectionsToRestore = names.filter((n) =>
+        collectionsToRestore.includes(n)
+      );
     }
 
     if (dryRun) {
@@ -197,7 +203,9 @@ async function importCollectionRecursive(ref, data) {
     }
 
     if (dryRun) {
-      console.log('\n⚠️  DRY RUN — nada se escribió. Sacá --dry-run para restaurar de verdad.');
+      console.log(
+        '\n⚠️  DRY RUN — nada se escribió. Sacá --dry-run para restaurar de verdad.'
+      );
     } else {
       console.log('\n✅ Restauración completada');
     }
