@@ -11,11 +11,13 @@
  *      Conviene moverlas cuando ya no haga falta volver a una de esas.
  *   2. Haga un backup: node scripts/backup-firestore.js
  *
- * Para volver atrás, solo si nadie cambió su contraseña desde el backup:
+ * Las versiones anteriores solo leen `usuarios`. Restaurar el backup sirve para
+ * volver a una de ellas si desde la publicación de esta versión nadie creó,
+ * eliminó ni modificó usuarios, contraseñas incluidas:
  *   node scripts/restore-firestore.js <backup> --collections usuarios --execute
- * Más tarde, eso devuelve contraseñas ya reemplazadas y usuarios eliminados:
- * corrija la app sin volver a una versión anterior. Si nadie puede entrar, use
- * scripts/create-admin-user.ts.
+ * Si no es así, corrija la app sin volver a una versión anterior: se perderían
+ * esos cambios y volverían contraseñas ya reemplazadas. Si nadie puede entrar,
+ * use scripts/create-admin-user.ts.
  */
 
 import { movePasswordHashes } from '@/shared/lib/credentials';
