@@ -5,10 +5,10 @@ import { RoleGuard } from '@/shared/components/role-guard';
 import { useUser } from '@/shared/contexts/user-context';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
 import {
-  addUjier,
-  deleteUjier,
-  fetchUjieres,
-  updateUjier,
+  addUsuario,
+  deleteUsuario,
+  fetchUsuarios,
+  updateUsuario,
 } from '@/shared/firebase/usuarios';
 import { sortByNombre } from '@/shared/lib/sort-utils';
 import { Badge } from '@/shared/ui/badge';
@@ -113,7 +113,7 @@ function UjieresContent() {
   useEffect(() => {
     const loadUjieres = async () => {
       try {
-        const data = await fetchUjieres();
+        const data = await fetchUsuarios();
         setUjieres(data);
       } catch (err) {
         const msg =
@@ -155,8 +155,8 @@ function UjieresContent() {
     }
 
     try {
-      await addUjier(newUsuario);
-      setUjieres(await fetchUjieres());
+      await addUsuario(newUsuario);
+      setUjieres(await fetchUsuarios());
       setNewUsuario({ nombre: '', password: '', rol: 'ujier' });
       setIsAddDialogOpen(false);
       toast.success('Usuario agregado exitosamente');
@@ -175,7 +175,7 @@ function UjieresContent() {
 
     try {
       const updatedData = { activo: !usuario.activo };
-      await updateUjier(usuario.id, updatedData);
+      await updateUsuario(usuario.id, updatedData);
       setUjieres(
         ujieres.map((u) => (u.id === usuario.id ? { ...u, ...updatedData } : u))
       );
@@ -199,9 +199,9 @@ function UjieresContent() {
 
     setIsDeleting(true);
     try {
-      await deleteUjier(usuarioId);
+      await deleteUsuario(usuarioId);
       // Recargar los datos
-      const updatedData = await fetchUjieres();
+      const updatedData = await fetchUsuarios();
       setUjieres(updatedData);
       setShowDeleteConfirm(null);
       toast.success('Usuario eliminado exitosamente');
@@ -241,7 +241,7 @@ function UjieresContent() {
     setIsSaving(true);
     try {
       const { id, nombre, password, rol, activo } = editingUsuario;
-      await updateUjier(id, {
+      await updateUsuario(id, {
         nombre,
         rol,
         activo,
@@ -255,7 +255,7 @@ function UjieresContent() {
       }
 
       // Recargar los datos
-      const updatedData = await fetchUjieres();
+      const updatedData = await fetchUsuarios();
       setUjieres(updatedData);
       setEditingUsuario(null);
       toast.success('Usuario actualizado exitosamente');

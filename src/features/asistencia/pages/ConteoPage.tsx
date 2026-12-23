@@ -7,11 +7,12 @@ import { useConteoSave } from '@/features/asistencia/hooks/use-conteo-save';
 import { usePersistentConteo } from '@/features/asistencia/hooks/use-persistent-conteo';
 import { getServicioPorFecha } from '@/features/asistencia/lib/servicio-por-fecha';
 import { getActiveUjieres } from '@/features/asistencia/utils/ujier-utils';
-import { addAmigo, fetchAmigos } from '@/firebase/amigos';
 import {
+  addAmigo,
   addHeRestauracion,
+  fetchAmigos,
   fetchMiembros,
-  fetchUjieres,
+  fetchUsuarios,
   fetchHeRestauracion,
 } from '@/shared/firebase';
 import {
@@ -147,7 +148,7 @@ export default function ConteoPage() {
         await Promise.all([
           fetchAmigos(),
           fetchMiembros(),
-          fetchUjieres(),
+          fetchUsuarios(),
           fetchHeRestauracion(),
         ]);
       setAmigos(amigosData as AmigoLite[]);

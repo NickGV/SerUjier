@@ -19,11 +19,11 @@ jest.mock('sonner', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@/shared/firebase/usuarios', () => ({
-  fetchUjieres: async () => [
+  fetchUsuarios: async () => [
     { id: 'me', nombre: 'Yo', rol: 'admin', activo: true },
     { id: 'other', nombre: 'Zoe', rol: 'ujier', activo: true },
   ],
-  updateUjier: (...args: unknown[]) => mockUpdate(...args),
+  updateUsuario: (...args: unknown[]) => mockUpdate(...args),
 }));
 
 import UjieresPage from '@/app/(dashboard)/ujieres/page';

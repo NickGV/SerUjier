@@ -59,6 +59,23 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    files: ['src/**'],
+    ignores: [
+      'src/shared/firebase/collection.ts',
+      'src/shared/lib/firebase.ts',
+      'src/__tests__/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          name: 'firebase/firestore',
+          message: 'Use the module of the collection in src/shared/firebase.',
+        },
+      ],
+    },
+  },
   ...compat.extends('plugin:prettier/recommended'),
   {
     ignores: [
