@@ -1,189 +1,141 @@
 # Ujier App
 
-Ujier App es una plataforma web construida con Next.js para gestionar ujieres, simpatizantes y miembros. El objetivo es simplificar el conteo de asistencia de los servicios, centralizar la administración de usuarios y generar reportes accionables para la directiva de la iglesia.
+Aplicación web para contar la asistencia a los servicios de una iglesia, llevar las listas de miembros, amigos y hermanos en restauración, y generar informes para la directiva. Funciona en el navegador y se puede instalar en el celular.
 
-## Características destacadas
+## Qué hace
 
-- **Autenticación y sesiones seguras** con Firebase Authentication, cookies de sesión y soporte de roles (`ujier`, `directiva`, `admin`).
-- **Dashboard operativo** con módulos específicos para conteo en vivo, historial, simpatizantes, ujieres y miembros.
-- **Herramientas de conteo** que permiten registrar asistentes por categoría, agrupar registros masivos y llevar control de simpatizantes, visitas y apartados.
-- **Historial enriquecido** con filtros por fecha, servicio y ujier, además de exportaciones en CSV, Excel y reportes de texto detallados.
-- **Gestión de ujieres y simpatizantes** con activación/desactivación, edición de perfiles y control de estados.
-- **Gestión de Amigos** con CRUD completo, búsqueda y exportación a CSV.
-- **Gestión de Hermanos en Restauración** con CRUD completo y búsqueda.
-- **Sistema de permisos por roles** configurable: cada módulo y acción (ver, crear, editar, eliminar) se asigna por usuario, no solo por rol.
-- **Experiencia PWA y mobile-first** gracias a Tailwind CSS, componentes de Radix UI y service worker para instalación y uso offline básico.
-- **Arquitectura modular y escalable** con componentes reutilizables, hooks centralizados y tipado TypeScript robusto.
+- **Conteo**: registra asistentes por categoría, uno por uno, en bloque o por nombre. El conteo en curso queda guardado en el dispositivo hasta que se envía.
+- **Historial**: consulta, filtra y corrige los registros guardados, con estadísticas y exportación a CSV, Excel y PDF.
+- **Amigos, miembros y hermanos en restauración**: listas con búsqueda, alta, edición y baja. La de amigos se exporta a CSV.
+- **Ujieres**: cuentas de quienes usan la aplicación, con su rol y sus permisos.
 
-## Stack tecnológico
+## Tecnologías
 
-- **Framework**: Next.js 15, React 19 y TypeScript.
-- **UI**: Tailwind CSS, shadcn/ui (Radix UI) y iconografía Lucide.
-- **Datos y autenticación**: Firebase (cliente y Admin SDK) y Cloud Firestore.
-- **Visualización**: Recharts para gráficas y XLSX para exportes avanzados.
-- **Calidad**: ESLint con configuración Next.js y soporte para componentes accesibles.
-- **Arquitectura**: Componentes genéricos, hooks compartidos y módulos Firebase especializados.
+- **Aplicación**: Next.js 15 (App Router), React 19 y TypeScript.
+- **Interfaz**: Tailwind CSS 4, componentes de shadcn/ui sobre Radix UI, iconos de Lucide y avisos con `sonner`.
+- **Datos y acceso**: Cloud Firestore y Firebase Authentication, con `firebase` en el navegador y `firebase-admin` en el servidor.
+- **Informes**: `recharts` para las gráficas, `exceljs` para Excel y `@react-pdf/renderer` para PDF.
+- **Calidad**: ESLint, Prettier, Jest y Testing Library.
 
-## Estructura del proyecto
+## Puesta en marcha
 
-```
-src/
-├─ __tests__/           # Tests unitarios y de integración
-├─ app/                 # Rutas de Next.js para páginas y APIs
-│  ├─ (auth)/           # Flujos de autenticación
-│  ├─ (dashboard)/      # Módulos del panel principal
-│  └─ api/              # Endpoints serverless (auth, users, health)
-├─ config/              # Configuración (feature-flags)
-├─ features/            # Módulos de negocio
-│  ├─ amigos/           # CRUD de Amigos con exportación CSV
-│  ├─ asistencia/       # Sistema de conteo y diálogos
-│  ├─ he-restauracion/  # Gestión de Hermanos en Restauración
-│  ├─ historial/        # Historial y reportes
-│  ├─ miembros/         # Gestión de miembros
-│  └─ ujieres/          # Gestión de ujieres
-├─ metadata/            # Metadatos SEO por módulo
-├─ middleware.ts        # Middleware de autenticación y sesión
-├─ shared/              # Componentes y utilidades compartidas
-│  ├─ components/       # Componentes UI reutilizables
-│  ├─ contexts/         # Contextos de React (usuario, tema)
-│  ├─ firebase/         # Módulos Firebase especializados
-│  ├─ hooks/            # Hooks genéricos (useSearch, usePermisos, etc.)
-│  ├─ types/            # Tipos centralizados (roles, permisos)
-│  ├─ ui/               # Componentes UI base (shadcn/ui)
-│  └─ lib/              # Utilidades y helpers
-└─ types/               # Tipos específicos (Amigos)
-docs/                   # Documentación de usuario
-public/
-├─ manifest.json        # Configuración PWA
-├─ sw.js                # Service worker personalizado
-└─ robots.txt           # Reglas para crawlers
-scripts/
-├─ backup-firestore.ts     # Guarda la base de datos en un archivo
-├─ create-admin-user.ts    # Crea un administrador o le devuelve el acceso
-├─ move-password-hashes.ts # Mueve las contraseñas cifradas a una colección privada
-└─ restore-firestore.ts    # Restaura un archivo de backup
-```
+Hace falta Node.js 24 (la versión que usa la integración continua), pnpm 10 y un proyecto de Firebase con Authentication y Firestore habilitados. Con Corepack, `corepack enable` toma la versión de pnpm fijada en `package.json`.
 
-## Requisitos previos
-
-- Node.js 18.18 o superior (recomendado 20 LTS).
-- pnpm 10+ (gestor de paquetes del proyecto; si tenés Corepack, `corepack enable` toma la versión fijada en `package.json`).
-- Cuenta y proyecto en Firebase con Authentication y Firestore habilitados.
-
-## Variables de entorno
-
-Configura un archivo `.env.local` en la raíz del proyecto con los valores reales de tu proyecto Firebase.
-
-```
-# Firebase cliente (expuestos en el frontend)
-NEXT_PUBLIC_FIREBASE_API_KEY=
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
-NEXT_PUBLIC_FIREBASE_APP_ID=
-
-# Firebase Admin (solo servidor)
-FIREBASE_PROJECT_ID=
-FIREBASE_CLIENT_EMAIL=
-FIREBASE_PRIVATE_KEY=          # Usa \n para saltos de línea
-FIREBASE_SERVICE_ACCOUNT_BASE64= # Alternativa base64 al bloque anterior
-```
-
-> Solo necesitas definir uno de los mecanismos de credenciales para el Admin SDK: o bien `FIREBASE_PRIVATE_KEY` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PROJECT_ID`, o el JSON completo codificado en `FIREBASE_SERVICE_ACCOUNT_BASE64`.
-
-## Instalación y uso
-
-1. **Clonar el repositorio**
-   ```bash
-   git clone <repository-url>
-   cd ser-ujier
-   ```
-2. **Instalar dependencias**
-
-   Este proyecto usa **pnpm** como gestor de paquetes (fijado en el campo
-   `packageManager` de `package.json`). Es el mismo que usa el despliegue, así
-   que no mezcles npm o yarn: `pnpm-lock.yaml` es el único lockfile del repo.
+1. Clonar el repositorio e instalar las dependencias:
 
    ```bash
+   git clone https://github.com/NickGV/SerUjier.git
+   cd SerUjier
    pnpm install
    ```
 
-3. **Configurar variables** en `.env.local` con los valores de Firebase.
-4. **Arrancar el entorno de desarrollo**
-   ```bash
-   pnpm dev
+2. Copiar `.env.example` a `.env` y completar los valores del proyecto de Firebase:
+
    ```
-5. **Abrir la aplicación** en `http://localhost:3000`.
+   # Navegador (son públicos)
+   NEXT_PUBLIC_FIREBASE_API_KEY=
+   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+   NEXT_PUBLIC_FIREBASE_APP_ID=
 
-Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
+   # Servidor (secreto): la cuenta de servicio completa, en base64...
+   FIREBASE_SERVICE_ACCOUNT_BASE64=
 
-## Componentes y Hooks Clave
+   # ...o sus tres datos por separado
+   FIREBASE_PROJECT_ID=
+   FIREBASE_CLIENT_EMAIL=
+   FIREBASE_PRIVATE_KEY=
+   ```
 
-### Componentes Reutilizables
+3. Publicar `firestore.rules` en el proyecto de Firebase (ver [Reglas de Firestore](#reglas-de-firestore)).
+4. Crear el primer administrador con `scripts/create-admin-user.ts` (ver [Scripts](#scripts)).
+5. Iniciar la aplicación con `pnpm dev` y abrir `http://localhost:3000`.
 
-- **SelectableListDialog**: Componente genérico para selección de items con búsqueda, filtrado y selección múltiple
-- **CounterCard**: Tarjeta para mostrar contadores con acciones
-- **BulkCountDialog**: Diálogo para conteo masivo
-- **BottomNavigation**: Navegación inferior responsiva con acceso rápido a módulos
-- **PWA Components**: `InstallPrompt`, `PWAUpdatePrompt`, `PWARegister` para experiencia de instalación
-- **ThemeProvider**: Proveedor de tema claro/oscuro
+## Comandos
 
-### Hooks Compartidos
+| Comando              | Qué hace                                                                  |
+| -------------------- | ------------------------------------------------------------------------- |
+| `pnpm dev`           | Servidor de desarrollo                                                    |
+| `pnpm build`         | Compilación de producción                                                 |
+| `pnpm start`         | Sirve la compilación                                                      |
+| `pnpm check`         | Formato, lint y tipos                                                     |
+| `pnpm test`          | Pruebas                                                                   |
+| `pnpm test:coverage` | Pruebas con el mínimo de cobertura que exige la integración continua      |
+| `pnpm test:rules`    | Pruebas de `firestore.rules` en el emulador (necesita Java 25 o superior) |
 
-- **useFirebaseCRUD**: Hook genérico para operaciones CRUD con Firebase
-- **usePermisos**: Hook para verificar permisos por módulo y acción (ver, crear, editar, eliminar)
-- **useModulePermissions**: Hook simplificado por módulo (`canView`, `canCreate`, `canEdit`, `canDelete`)
-- **useSearch**: Hook de búsqueda con filtrado en tiempo real
-- **useDebounce**: Hook para manejar delayed updates
-- **useAsyncAction**: Hook para manejar estados de carga en acciones asíncronas
+## Estructura
 
-### Sistema de Roles y Permisos
+```
+src/
+├─ app/                 # Rutas: páginas y API. Cada página solo muestra la de su módulo
+│  ├─ (auth)/login/     # Inicio de sesión
+│  ├─ (dashboard)/      # Páginas que piden sesión
+│  └─ api/              # Sesión, cuentas de usuario y estado del servicio
+├─ features/            # Un directorio por módulo
+│  ├─ amigos/
+│  ├─ asistencia/       # Conteo
+│  ├─ he-restauracion/
+│  ├─ historial/        # Registros, detalle y estadísticas
+│  ├─ miembros/
+│  └─ ujieres/          # Cuentas y permisos
+├─ shared/              # Lo que usan varios módulos
+│  ├─ components/       # Navegación, control de acceso, PWA
+│  ├─ contexts/         # Usuario de la sesión
+│  ├─ firebase/         # Un archivo por colección de Firestore
+│  ├─ hooks/
+│  ├─ lib/              # Acceso, contraseñas, exportaciones y utilidades
+│  ├─ types/            # Tipos y permisos
+│  └─ ui/               # Componentes base de shadcn/ui
+├─ middleware.ts        # Lleva al inicio de sesión a quien no tiene una
+└─ __tests__/           # Pruebas, con la misma estructura
+scripts/                # Tareas de mantenimiento
+firestore.rules         # Quién puede leer y escribir cada colección
+docs/manual-usuario.md  # Manual para quienes usan la aplicación
+```
 
-- **Permisos granulares**: cada módulo (amigos, heRestauracion, miembros, historial, usuarios) tiene permisos independientes de ver, crear, editar y eliminar.
-- **Roles base**: `admin`, `directiva`, `ujier` — el admin tiene todos los permisos; los demás roles son configurables por módulo.
-- **Persistencia**: los permisos personalizados se guardan en Firestore y se sincronizan en tiempo real.
+Cada módulo se organiza igual:
 
-### Módulos Firebase
+- `pages/`: la página, que solo une hooks y componentes.
+- `hooks/`: carga de datos, estado y acciones.
+- `components/`: lo que se ve, sin acceso a datos.
+- `lib/` o `utils/`: cálculos, sin React.
 
-- **permisos.ts**: Gestión de permisos por usuario
-- **simpatizantes.ts**: CRUD operations para simpatizantes
-- **miembros.ts**: CRUD operations para miembros
-- **historial.ts**: CRUD operations para historial
-- **usuarios.ts**: CRUD operations para usuarios con autenticación
+En el navegador, solo `src/shared/firebase/collection.ts` llama a Firestore. El resto usa el archivo de su colección, y el lint lo exige.
 
-## Scripts disponibles
+## Acceso
 
-- `pnpm dev`: levanta el servidor de desarrollo de Next.js.
-- `pnpm build`: crea la compilación optimizada.
-- `pnpm start`: ejecuta la build previa en modo producción.
-- `pnpm lint`: ejecuta ESLint sobre el proyecto.
-- `pnpm test`: ejecuta la suite de Jest.
-- `pnpm check`: corre formato, lint y type-check en conjunto.
-- `scripts/create-admin-user.ts`: crea un administrador, o le devuelve el acceso a uno que ya existe. Lee la contraseña de `ADMIN_PASSWORD`; el uso está en el encabezado del archivo.
-- `scripts/move-password-hashes.ts`: mueve las contraseñas cifradas de `usuarios` a `credenciales`. Sin `--execute` solo muestra cuántas movería.
+- **Inicio de sesión**: cada persona entra con su nombre y su contraseña. El servidor compara la contraseña con la guardada, limita los intentos fallidos y abre una sesión de Firebase. La sesión dura 7 días en una cookie que el navegador no puede leer.
+- **Contraseñas**: se guardan cifradas en la colección `credenciales`, que solo lee el servidor. Cambiar la contraseña de una cuenta cierra sus sesiones.
+- **Roles**: `admin`, `directiva` y `ujier`. El administrador puede hacer todo. Los demás tienen los permisos de su rol, o los que se les asignen por módulo y acción (ver, crear, editar, eliminar y activar). La lista está en `src/shared/types/permisos.ts`.
+- **Control**: el rol, el estado y los permisos se leen de Firestore en cada petición, tanto en el servidor como en las reglas. Un cambio vale desde la petición siguiente; una página que ya está abierta muestra los botones nuevos al volver a cargarla.
+- **Cuentas**: se crean, editan y eliminan solo a través de `src/app/api/usuarios`.
 
-> Si prefieres otra herramienta para ejecutar TypeScript (por ejemplo `ts-node`), ajústala en los comandos anteriores.
+## Reglas de Firestore
 
-Copias de seguridad:
+`firestore.rules` describe el modelo de datos y quién puede leer o escribir cada colección. `pnpm test:rules` lo prueba por colección y rol.
 
-- `scripts/backup-firestore.ts`: guarda todas las colecciones en un archivo JSON (`pnpm dlx tsx --env-file=.env scripts/backup-firestore.ts`). Tiene datos personales: guárdalo fuera del repositorio.
-- `scripts/restore-firestore.ts`: muestra lo que restauraría de un backup. Solo escribe con `--execute` y `--project <id>`, y el proyecto tiene que ser el de las credenciales.
+**Fusionar un cambio en las reglas no las publica.** Hay que publicarlas aparte, desde la consola de Firebase (Firestore Database → Reglas).
 
-## Flujos clave
+## Scripts
 
-- **Autenticación y roles**: el middleware valida cookies de sesión y restringe acceso según el rol. Las rutas API bajo `src/app/api/auth` manejan login, verificación de sesión y cierre.
-- **Conteo de asistencia**: el módulo de conteo permite registrar asistentes por categoría, efectuar cargas masivas y sincronizar con Firestore en tiempo real.
-- **Historial y reportes**: ofrece filtros avanzados, estadísticas agregadas y exportaciones (CSV, Excel, texto) generadas en el cliente.
-- **Gestión de ujieres y simpatizantes**: interfaces para listar, editar y cambiar estado de servicio de cada ujier o simpatizante.
-- **Notificaciones**: se apoya en `sonner` para toasts y feedback inmediato en cada operación.
+Se ejecutan con las credenciales de `.env`:
 
-## Consejos para despliegue
+```bash
+pnpm dlx tsx --env-file=.env scripts/<archivo>
+```
 
-- Configura tus variables de entorno en la plataforma de hosting (Vercel, Cloud Run, etc.).
-- Asegúrate de que el dominio de producción esté agregado a Firebase Authentication.
-- Habilita Firestore y revisa las reglas en `firestore.rules` antes de desplegar. `pnpm test:rules` las prueba por colección y rol en el emulador (necesita Java 25 o superior).
-- Vercel soporta automáticamente las rutas de API de Next.js; en otros entornos asegúrate de tener Node 18+ y soporte para funciones serverless o servidor Node dedicado.
+| Archivo                   | Qué hace                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `create-admin-user.ts`    | Crea un administrador, o le devuelve el acceso a uno que ya existe. El encabezado explica cómo pasarle la contraseña                   |
+| `backup-firestore.ts`     | Guarda la base de datos en un archivo JSON. Tiene datos personales: se guarda fuera del repositorio                                    |
+| `restore-firestore.ts`    | Muestra lo que restauraría de un backup. Escribe solo con `--execute` y `--project <id>`, que debe ser el proyecto de las credenciales |
+| `move-password-hashes.ts` | Mueve a `credenciales` las contraseñas de una base de datos anterior a esa colección. Sin `--execute` solo muestra cuántas movería     |
+
+## Despliegue
+
+La rama `main` se publica en Vercel. En cualquier servidor hacen falta las variables de entorno de arriba, Node.js 24 y el dominio agregado en Firebase Authentication.
 
 ## Contribuciones
 
@@ -193,4 +145,4 @@ Copias de seguridad:
 
 Este proyecto está licenciado bajo **MIT**. Consulta el archivo `LICENSE` para más información.
 
-**Uso comercial**: Si utilizas este proyecto en un producto o servicio comercial, agradecemos — aunque no es un requisito legal — que incluyas una atribución visible al repositorio original: [https://github.com/tuusuario/ser-ujier](https://github.com/tuusuario/ser-ujier). La licencia MIT ya exige conservar el copyright y el texto de la licencia en cualquier redistribución; este es solo un gesto adicional para apoyar el proyecto.
+**Uso comercial**: Si utilizas este proyecto en un producto o servicio comercial, agradecemos — aunque no es un requisito legal — que incluyas una atribución visible al repositorio original: [https://github.com/NickGV/SerUjier](https://github.com/NickGV/SerUjier). La licencia MIT ya exige conservar el copyright y el texto de la licencia en cualquier redistribución; este es solo un gesto adicional para apoyar el proyecto.
