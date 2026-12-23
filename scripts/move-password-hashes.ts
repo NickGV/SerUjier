@@ -11,12 +11,12 @@
  *      Conviene moverlas cuando ya no haga falta volver a una de esas.
  *   2. Haga un backup: node scripts/backup-firestore.js
  *
- * Las versiones anteriores solo leen `usuarios`. Restaurar el backup sirve para
- * volver a una de ellas si desde la publicación de esta versión nadie creó,
- * eliminó ni modificó usuarios, contraseñas incluidas:
+ * Las versiones anteriores solo leen `usuarios`. Para volver a una de ellas hay
+ * que restaurar un backup hecho antes de publicar esta versión:
  *   node scripts/restore-firestore.js <backup> --collections usuarios --execute
- * Si no es así, corrija la app sin volver a una versión anterior: se perderían
- * esos cambios y volverían contraseñas ya reemplazadas. Si nadie puede entrar,
+ * Eso deshace los cambios posteriores: vuelven los usuarios eliminados y las
+ * contraseñas reemplazadas, y los usuarios creados después no pueden entrar.
+ * Si no es aceptable, corrija la app sin volver atrás. Si nadie puede entrar,
  * use scripts/create-admin-user.ts.
  */
 
