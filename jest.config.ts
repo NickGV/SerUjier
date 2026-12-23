@@ -29,10 +29,10 @@ const config: Config = {
   // Floor measured on 2026-12-23. Raise it as tests are added, never lower it.
   coverageThreshold: {
     global: {
-      branches: 11,
-      functions: 12,
-      lines: 16,
-      statements: 16,
+      branches: 28,
+      functions: 27,
+      lines: 31,
+      statements: 31,
     },
   },
 };

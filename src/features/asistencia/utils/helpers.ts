@@ -111,6 +111,16 @@ export const getAllAsistentes = (
         }
       );
     }
+
+    datosServicioBase.hermanosVisitasAsistieron?.forEach((hermanoVisita) => {
+      asistentes.push({
+        id: `base-${hermanoVisita.id}`,
+        nombre: hermanoVisita.nombre,
+        categoria: 'hermanosVisitas',
+        tipo: 'miembro',
+        esBase: true,
+      });
+    });
   }
 
   // Agregar miembros de esta sesión

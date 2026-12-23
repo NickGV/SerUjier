@@ -7,7 +7,7 @@ import {
 } from '@/shared/firebase';
 import { type DatosServicioBase } from '@/shared/types';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 interface UseConteoEditModeProps {
@@ -48,21 +48,19 @@ export function useConteoEditMode({
 }: UseConteoEditModeProps): UseConteoEditModeReturn {
   const router = useRouter();
   const [loadingEdit, setLoadingEdit] = useState(false);
+  const requestedId = useRef<string | null>(null);
 
   /**
-   * Effect to load history data when in edit mode
-   * Also checks if we're already in edit mode from persistent state
+   * Loads the record of the URL once. If that record is already being edited
+   * (kept in localStorage), its unsaved changes stay.
    */
   useEffect(() => {
     const loadEditData = async () => {
-      // Si ya estamos en modo edición (desde localStorage), no recargar
-      if (conteoState.isEditMode && conteoState.editingRecordId && !editId) {
-        // Ya estamos en modo edición, no hacer nada
-        return;
-      }
+      if (!editId || !isLoaded || loading) return;
+      if (requestedId.current === editId) return;
+      requestedId.current = editId;
 
-      // Si hay un editId en la URL y no hemos cargado aún
-      if (editId && isLoaded && !loading && !conteoState.isEditMode) {
+      if (conteoState.editingRecordId !== editId) {
         try {
           setLoadingEdit(true);
           const historialRecord = await getHistorialRecordById(editId);
@@ -85,7 +83,6 @@ export function useConteoEditMode({
     loading,
     loadHistorialData,
     router,
-    conteoState.isEditMode,
     conteoState.editingRecordId,
   ]);
 
