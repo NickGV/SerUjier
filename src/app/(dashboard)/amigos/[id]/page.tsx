@@ -78,7 +78,7 @@ const AmigoDetail = () => {
   }, [id]);
 
   const handleSave = async () => {
-    if (!amigo) return;
+    if (!amigo || !editedData.nombre.trim()) return;
 
     try {
       await updateAmigo(amigo.id, editedData);
@@ -242,6 +242,7 @@ const AmigoDetail = () => {
                 <Button
                   size="lg"
                   onClick={handleSave}
+                  disabled={!editedData.nombre.trim()}
                   className="bg-emerald-600 hover:bg-emerald-700 h-10 sm:h-12 px-4 sm:px-6 rounded-lg sm:rounded-xl font-semibold text-sm sm:text-base order-1 sm:order-2"
                 >
                   <Save className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />

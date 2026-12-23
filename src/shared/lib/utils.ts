@@ -12,22 +12,7 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
-
-// Helper function to clean data objects before sending to Firebase
-// Removes undefined values and empty strings to avoid Firebase validation issues
-function cleanDataForFirebase<T extends Record<string, unknown>>(
-  data: T
-): Partial<T> {
-  const cleaned: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(data)) {
-    if (value !== undefined && value !== null && value !== '') {
-      cleaned[key] = value;
-    }
-  }
-
-  return cleaned as Partial<T>;
-}
+import { cleanUpdateForFirebase } from './firestore-data';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -89,8 +74,7 @@ export async function updateAmigo(
   }>
 ) {
   try {
-    // Clean the data to remove undefined/empty values before sending to Firebase
-    const cleanedData = cleanDataForFirebase(data);
+    const cleanedData = cleanUpdateForFirebase(data);
 
     // Only proceed if there's actually data to update
     if (Object.keys(cleanedData).length === 0) {
