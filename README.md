@@ -69,7 +69,7 @@ Hace falta Node.js 24 (la versión que usa la integración continua), pnpm 10 y 
 
 ```
 src/
-├─ app/                 # Rutas: páginas y API. Cada página solo muestra la de su módulo
+├─ app/                 # Rutas: páginas y API
 │  ├─ (auth)/login/     # Inicio de sesión
 │  ├─ (dashboard)/      # Páginas que piden sesión
 │  └─ api/              # Sesión, cuentas de usuario y estado del servicio
@@ -95,7 +95,7 @@ firestore.rules         # Quién puede leer y escribir cada colección
 docs/manual-usuario.md  # Manual para quienes usan la aplicación
 ```
 
-Cada módulo se organiza igual:
+Cada módulo se organiza igual, y su ruta en `src/app` solo muestra la página. Las excepciones son el inicio de sesión y el detalle de un amigo, que tienen su código en la ruta.
 
 - `pages/`: la página, que solo une hooks y componentes.
 - `hooks/`: carga de datos, estado y acciones.
