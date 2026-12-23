@@ -2,15 +2,7 @@
 
 import { RoleGuard } from '@/shared/components/role-guard';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
-import {
-  deleteHistorialRecord,
-  fetchHistorial,
-} from '@/shared/firebase/historial';
-import {
-  normalizeHistorialRecord,
-  type HistorialRecordRaw,
-  type NormalizedHistorialFields,
-} from '@/shared/lib/historial-stats';
+import { useHistorialRecords } from '@/features/historial/hooks/use-historial-records';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -38,7 +30,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   DropdownMenu,
@@ -47,23 +39,12 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { buildListWorkbook } from '@/shared/lib/export/excel';
-import { buildListPdfDocument } from '@/shared/lib/export/pdf';
 import {
   downloadBlob,
+  formatDate,
   generateListFilename,
   loadLogoBase64,
 } from '@/shared/lib/export/utils';
-
-interface HistorialRecordAPI extends HistorialRecordRaw {
-  id: string;
-  ujier: string | string[];
-  hermanos: number;
-  hermanas: number;
-  ninos: number;
-  adolescentes: number;
-}
-
-type HistorialRecord = HistorialRecordAPI & NormalizedHistorialFields;
 
 const DIAS_SEMANA_CHIPS: Array<{ value: number; label: string }> = [
   { value: 2, label: 'Martes' },
@@ -82,11 +63,6 @@ export default function HistorialPage() {
 
 function HistorialContent() {
   const router = useRouter();
-  const [historial, setHistorial] = useState<HistorialRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
   const [filtroServicio, setFiltroServicio] = useState('todos');
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
@@ -94,6 +70,18 @@ function HistorialContent() {
   // Filtro por día de la semana: array de getDay() (0=Domingo..6=Sábado).
   // Vacío significa "todos los días".
   const [filtroDiasSemana, setFiltroDiasSemana] = useState<number[]>([]);
+
+  const {
+    records: historial,
+    since,
+    hasMore,
+    busy,
+    error,
+    loadMore,
+    refresh,
+    remove,
+  } = useHistorialRecords(fechaInicio, fechaFin);
+  const isRefreshing = busy === 'refreshing';
 
   // Estados para eliminación
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(
@@ -110,47 +98,6 @@ function HistorialContent() {
     canDelete,
     isLoading: permisosLoading,
   } = useModulePermissions('historial');
-
-  const loadHistorialData = async (isRefresh = false) => {
-    try {
-      if (isRefresh) {
-        setIsRefreshing(true);
-        setError(null);
-      } else {
-        setLoading(true);
-        setError(null);
-      }
-
-      const data = await fetchHistorial();
-      // Ensure new fields exist with default values (legacy fallback chain
-      // is centralized in `normalizeHistorialRecord`)
-      const normalizedData: HistorialRecord[] = (
-        data as HistorialRecordAPI[]
-      ).map(normalizeHistorialRecord);
-      setHistorial(normalizedData);
-
-      if (isRefresh) {
-        toast.success('Historial actualizado exitosamente');
-      }
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Error cargando historial';
-      setError(msg);
-      if (isRefresh) {
-        toast.error('Error al actualizar el historial');
-      }
-    } finally {
-      if (isRefresh) {
-        setIsRefreshing(false);
-      } else {
-        setLoading(false);
-      }
-    }
-  };
-
-  useEffect(() => {
-    loadHistorialData();
-  }, []);
 
   // Verificar permisos después de cargar los datos
   if (!permisosLoading && !canView) {
@@ -531,7 +478,8 @@ function HistorialContent() {
     setIsExportingPDF(true);
     try {
       const logoBase64 = await loadLogoBase64();
-      const { pdf } = await import('@react-pdf/renderer');
+      const { buildListPdfDocument, renderPdf } =
+        await import('@/shared/lib/export/pdf');
 
       const statsInput = {
         totalRegistros,
@@ -549,8 +497,9 @@ function HistorialContent() {
       };
 
       const filtroFecha =
-        [fechaInicio, fechaFin].filter(Boolean).join(' a ') ||
-        'Todos los registros';
+        [fechaInicio || (hasMore && `Desde ${since}`), fechaFin]
+          .filter(Boolean)
+          .join(' a ') || 'Todos los registros';
 
       const document = buildListPdfDocument({
         logoBase64,
@@ -562,7 +511,7 @@ function HistorialContent() {
         filtroFecha,
       });
 
-      const blob = await pdf(document).toBlob();
+      const blob = await renderPdf(document);
       downloadBlob(
         blob,
         generateListFilename(new Date().toISOString().split('T')[0], 'pdf')
@@ -581,13 +530,7 @@ function HistorialContent() {
 
     setIsDeleting(true);
     try {
-      await deleteHistorialRecord(recordId);
-      // Recargar los datos
-      const updatedData = await fetchHistorial();
-      const normalizedData: HistorialRecord[] = (
-        updatedData as HistorialRecordAPI[]
-      ).map(normalizeHistorialRecord);
-      setHistorial(normalizedData);
+      await remove(recordId);
       setShowDeleteConfirm(null);
       toast.success('Registro eliminado exitosamente');
     } catch (error) {
@@ -598,7 +541,7 @@ function HistorialContent() {
     }
   };
 
-  if (loading || permisosLoading) {
+  if (busy === 'loading' || permisosLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -652,8 +595,8 @@ function HistorialContent() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => loadHistorialData(true)}
-                disabled={isRefreshing}
+                onClick={refresh}
+                disabled={busy !== null}
                 className="bg-gradient-to-r from-green-500 to-green-600 text-white border-0 hover:text-white hover:from-green-600 hover:to-green-700 text-xs sm:text-sm"
               >
                 <RefreshCw
@@ -669,6 +612,7 @@ function HistorialContent() {
               className="bg-slate-50 text-slate-700 border-slate-200 text-xs"
             >
               {filteredData.length} registros encontrados
+              {hasMore && ` desde ${formatDate(since)}`}
             </Badge>
             {(filtroServicio !== 'todos' ||
               fechaInicio ||
@@ -904,7 +848,10 @@ function HistorialContent() {
                   variant="outline"
                   size="sm"
                   disabled={
-                    isExportingCSV || isExportingExcel || isExportingPDF
+                    busy !== null ||
+                    isExportingCSV ||
+                    isExportingExcel ||
+                    isExportingPDF
                   }
                   className="bg-transparent border-green-200 text-green-700 hover:bg-green-50 text-xs"
                 >
@@ -1101,6 +1048,22 @@ function HistorialContent() {
               </CardContent>
             </Card>
           ))
+        )}
+
+        {hasMore && (
+          <div className="py-2 text-center space-y-2">
+            <p className="text-xs sm:text-sm text-gray-600">
+              Hay registros anteriores al {formatDate(since)}. La búsqueda, los
+              totales y los informes solo incluyen los que ya se cargaron.
+            </p>
+            <Button
+              variant="outline"
+              onClick={loadMore}
+              disabled={busy !== null}
+            >
+              {busy === 'older' ? 'Cargando...' : 'Cargar más'}
+            </Button>
+          </div>
         )}
       </div>
 

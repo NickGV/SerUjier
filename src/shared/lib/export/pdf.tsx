@@ -8,6 +8,7 @@ import {
   Image,
   StyleSheet,
   type DocumentProps,
+  pdf,
 } from '@react-pdf/renderer';
 
 import type {
@@ -161,6 +162,10 @@ function buildTotalsSection(totals: TotalsSummaryRow[]) {
     </View>
   ));
 }
+
+export const renderPdf = (
+  document: React.ReactElement<DocumentProps>
+): Promise<Blob> => pdf(document).toBlob();
 
 export function buildDetailPdfDocument(
   input: DetailPdfInput
