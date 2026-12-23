@@ -29,13 +29,15 @@ export const canManageAccount = (
   target: AccessProfile
 ): boolean => actor.rol === 'admin' || target.rol !== 'admin';
 
+const RANK: Record<UserRole, number> = { ujier: 0, directiva: 1, admin: 2 };
+
 /**
- * Setting a password gives access to the account, so a non-admin must already
- * hold every permission the target has.
+ * Setting a password gives access to the account, so the actor must already
+ * have everything the target can do: its role and its permissions.
  */
 export const canSetPassword = (
   actor: AccessProfile,
   target: AccessProfile
 ): boolean =>
-  canManageAccount(actor, target) &&
+  RANK[actor.rol] >= RANK[target.rol] &&
   target.permisos.every((permiso) => actor.permisos.includes(permiso));

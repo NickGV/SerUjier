@@ -11,9 +11,9 @@ const MAX_SIGN_IN_AGE_SECONDS = 5 * 60;
 
 const verifyRecentSignIn = async (idToken: string) => {
   try {
-    const { uid, auth_time } = await adminAuth.verifyIdToken(idToken, true);
-    const age = Date.now() / 1000 - auth_time;
-    return age <= MAX_SIGN_IN_AGE_SECONDS ? uid : null;
+    const signIn = await adminAuth.verifyIdToken(idToken, true);
+    const age = Date.now() / 1000 - signIn.auth_time;
+    return age <= MAX_SIGN_IN_AGE_SECONDS ? signIn : null;
   } catch {
     return null;
   }
@@ -27,13 +27,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Token requerido' }, { status: 400 });
   }
 
-  const uid = await verifyRecentSignIn(idToken);
-  if (!uid) {
+  const signIn = await verifyRecentSignIn(idToken);
+  if (!signIn) {
     return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
   }
 
   try {
-    if (!(await getActiveUser(uid))) {
+    if (!(await getActiveUser(signIn))) {
       return NextResponse.json(
         { error: 'El usuario no está activo. Contacte al administrador.' },
         { status: 403 }

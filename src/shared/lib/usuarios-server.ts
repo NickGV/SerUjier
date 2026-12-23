@@ -66,8 +66,19 @@ export async function requireTarget(id: string) {
     nombre: data.nombre,
     activo: data.activo,
     rol,
+    storedRol: data.rol,
     permisos: resolvePermisos(rol, await loadPermisos(id)),
   };
+}
+
+/** The login finds the account by name, so two users cannot share one. */
+export async function requireFreeNombre(nombre: string) {
+  const { empty } = await usuariosCollection()
+    .where('nombre', '==', nombre)
+    .get();
+  if (!empty) {
+    throw new HttpError(409, 'Ya existe un usuario con ese nombre');
+  }
 }
 
 export async function readBody(req: Request): Promise<Record<string, unknown>> {
@@ -82,12 +93,12 @@ const requireText = (value: unknown, message: string) => {
   if (typeof value !== 'string' || !value.trim()) {
     throw new HttpError(400, message);
   }
-  return value;
+  return value.trim();
 };
 
 export const parseNombre = (value: unknown) =>
-  requireText(value, 'El nombre es requerido').trim();
-// Kept as typed: the login compares it without trimming
+  requireText(value, 'El nombre es requerido');
+// Trimmed because the login page trims what is typed
 export const parsePassword = (value: unknown) =>
   requireText(value, 'La contraseña es requerida');
 export const parseRol = (value: unknown) => {

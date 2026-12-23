@@ -2,6 +2,7 @@
 
 import { PermisosDialog } from '@/features/ujieres/components/PermisosDialog';
 import { RoleGuard } from '@/shared/components/role-guard';
+import { useUser } from '@/shared/contexts/user-context';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
 import {
   addUjier,
@@ -68,6 +69,7 @@ export default function UjieresPage() {
 }
 
 function UjieresContent() {
+  const { user, logout } = useUser();
   const [ujieres, setUjieres] = useState<Ujier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -246,6 +248,11 @@ function UjieresContent() {
         // Vacía significa mantener la contraseña actual
         password: password?.trim() ? password : undefined,
       });
+
+      if (id === user?.id && password?.trim()) {
+        logout();
+        return;
+      }
 
       // Recargar los datos
       const updatedData = await fetchUjieres();
@@ -636,6 +643,7 @@ function UjieresContent() {
                   {/* Botones de editar y eliminar */}
                   {canEdit && (
                     <Button
+                      aria-label={`Editar a ${usuario.nombre}`}
                       variant="outline"
                       size="sm"
                       className="bg-transparent border-blue-200 text-blue-700 hover:bg-blue-50"
@@ -788,6 +796,8 @@ function UjieresContent() {
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Deja en blanco para mantener la contraseña actual
+                  {editingUsuario.id === user?.id &&
+                    '. Si la cambias, tendrás que iniciar sesión de nuevo'}
                 </p>
               </div>
 

@@ -7,6 +7,7 @@ import {
   parseRol,
   readBody,
   requireActor,
+  requireFreeNombre,
   respond,
   usuariosCollection,
 } from '@/shared/lib/usuarios-server';
@@ -26,12 +27,15 @@ export const POST = (req: Request) =>
       throw forbidden('Solo un administrador puede asignar ese rol');
     }
 
-    const { id } = await usuariosCollection().add({
+    await requireFreeNombre(nombre);
+
+    const user = usuariosCollection().doc();
+    await user.set({
       nombre,
       password: await hashPassword(password),
       rol,
       activo: true,
       fechaCreacion: new Date().toISOString(),
     });
-    return NextResponse.json({ id }, { status: 201 });
+    return NextResponse.json({ id: user.id }, { status: 201 });
   });

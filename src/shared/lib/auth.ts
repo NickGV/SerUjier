@@ -12,12 +12,28 @@ export interface SessionUser {
   activo: boolean;
 }
 
-/** Reads the user from Firestore, so role and status changes apply at once. */
-export async function getActiveUser(uid: string): Promise<SessionUser | null> {
+/** What the server put in the token when the user typed the password. */
+export interface SignIn {
+  uid: string;
+  inicioSesion?: number;
+}
+
+/**
+ * Reads the user from Firestore, so a new role, a deactivation or a new
+ * password applies at once. `firestore.rules` makes the same checks.
+ */
+export async function getActiveUser({
+  uid,
+  inicioSesion = 0,
+}: SignIn): Promise<SessionUser | null> {
   const snapshot = await adminDb.collection('usuarios').doc(uid).get();
   const data = snapshot.data();
 
   if (!data || (data.activo === false && data.rol !== 'admin')) {
+    return null;
+  }
+  // Signed in with an earlier password
+  if (inicioSesion < (data.sesionesDesde ?? 0)) {
     return null;
   }
 
@@ -30,10 +46,9 @@ export async function getActiveUser(uid: string): Promise<SessionUser | null> {
   };
 }
 
-const getVerifiedUid = async (session: string) => {
+const verifySession = async (session: string): Promise<SignIn | null> => {
   try {
-    const { uid } = await adminAuth.verifySessionCookie(session, true);
-    return uid;
+    return await adminAuth.verifySessionCookie(session, true);
   } catch {
     return null;
   }
@@ -42,9 +57,9 @@ const getVerifiedUid = async (session: string) => {
 /** The user of the current request, from the signed session cookie only. */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  const uid = session ? await getVerifiedUid(session) : null;
+  const signIn = session ? await verifySession(session) : null;
 
-  return uid ? getActiveUser(uid) : null;
+  return signIn ? getActiveUser(signIn) : null;
 }
 
 export function canAccess(

@@ -1,19 +1,7 @@
 /** @jest-environment node */
 import bcrypt from 'bcryptjs';
 
-type Data = Record<string, unknown>;
-const store = new Map<string, Data>();
-const revoked: string[] = [];
 let sessionUid: string | null = null;
-
-const mockDoc = (path: string) => ({
-  id: path.split('/')[1],
-  get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
-  set: async (data: Data) => void store.set(path, data),
-  update: async (data: Data) =>
-    void store.set(path, { ...store.get(path), ...data }),
-  delete: async () => void store.delete(path),
-});
 
 jest.mock('next/headers', () => ({
   cookies: async () => ({
@@ -23,29 +11,19 @@ jest.mock('next/headers', () => ({
 
 jest.mock('@/shared/lib/firebase-admin', () => ({
   adminAuth: {
-    verifySessionCookie: async (uid: string) => ({ uid }),
-    revokeRefreshTokens: async (uid: string) => {
-      if (uid === 'never-signed-in') {
-        throw Object.assign(new Error('x'), { code: 'auth/user-not-found' });
-      }
-      revoked.push(uid);
-    },
+    verifySessionCookie: async (uid: string) => ({ uid, inicioSesion: 1000 }),
   },
-  adminDb: {
-    collection: (name: string) => ({
-      doc: (id: string) => mockDoc(`${name}/${id}`),
-      add: async (data: Data) => {
-        store.set(`${name}/new-id`, data);
-        return { id: 'new-id' };
-      },
-    }),
-  },
+  adminDb: jest.requireActual('@/test-utils/fake-firestore').createFakeDb(),
 }));
 
 import { POST } from '@/app/api/usuarios/route';
 import { DELETE, PATCH } from '@/app/api/usuarios/[id]/route';
 import { PUT } from '@/app/api/usuarios/[id]/permisos/route';
+import { adminDb } from '@/shared/lib/firebase-admin';
 import { ALL_PERMISSIONS } from '@/shared/types/permisos';
+import type { FakeDb } from '@/test-utils/fake-firestore';
+
+const { store } = adminDb as unknown as FakeDb;
 
 const request = (method: string, body?: unknown) =>
   new Request('http://localhost/api/usuarios', {
@@ -71,11 +49,12 @@ const user = (id: string, rol: string, permisos: string[] = []) => {
   store.set(`permisos/${id}`, { userId: id, permisos });
 };
 const stored = (id: string) => store.get(`usuarios/${id}`);
+const opens = (id: string, password: string) =>
+  bcrypt.compareSync(password, stored(id)?.password as string);
 
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   store.clear();
-  revoked.length = 0;
   user('root', 'admin');
   user('manager', 'directiva', [
     'usuarios.create',
@@ -118,26 +97,25 @@ describe('POST /api/usuarios', () => {
     const res = await create({ nombre: ' Eva ', password: 'p1', rol: 'admin' });
 
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: 'new-id' });
-    expect(stored('new-id')).toEqual({
+    const { id } = await res.json();
+    expect(stored(id)).toEqual({
       nombre: 'Eva',
       rol: 'admin',
       activo: true,
       fechaCreacion: expect.any(String),
       password: expect.stringMatching(/^\$2/),
     });
-    expect(bcrypt.compareSync('p1', stored('new-id')?.password as string)).toBe(
-      true
-    );
+    expect(opens(id, 'p1')).toBe(true);
   });
 
   it('lets a manager create an ujier but not a higher role', async () => {
     sessionUid = 'manager';
 
+    const { size } = store;
     const data = { nombre: 'Eva', password: 'p1' };
     expect((await create({ ...data, rol: 'directiva' })).status).toBe(403);
     expect((await create({ ...data, rol: 'admin' })).status).toBe(403);
-    expect(stored('new-id')).toBeUndefined();
+    expect(store.size).toBe(size);
     expect((await create({ ...data, rol: 'ujier' })).status).toBe(201);
   });
 
@@ -149,8 +127,10 @@ describe('POST /api/usuarios', () => {
     [{ nombre: 'Eva', password: 'p', rol: 'root' }],
     [null],
   ])('rejects the invalid body %j', async (body) => {
+    const { size } = store;
+
     expect((await create(body)).status).toBe(400);
-    expect(stored('new-id')).toBeUndefined();
+    expect(store.size).toBe(size);
   });
 });
 
@@ -173,38 +153,35 @@ describe('PATCH /api/usuarios/[id]', () => {
     });
   });
 
-  it.each([
-    ['the password', { password: 'x' }, ['plain']],
-    ['the role', { rol: 'directiva' }, ['plain']],
-    ['the status to inactive', { activo: false }, ['plain']],
-    ['only the name', { nombre: 'x' }, []],
-    ['nothing', { rol: 'ujier', activo: true }, []],
-  ])('after changing %s, ends the right sessions', async (_n, body, ended) => {
-    expect((await update('plain', body)).status).toBe(200);
-    expect(revoked).toEqual(ended);
+  it('hashes a new password, without the spaces the login ignores', async () => {
+    expect((await update('plain', { password: ' nueva ' })).status).toBe(200);
+    expect(opens('plain', 'nueva')).toBe(true);
   });
 
-  it('keeps the password exactly as typed', async () => {
-    await update('plain', { password: ' con espacios ' });
+  it('ends the sessions started before a new password', async () => {
+    sessionUid = 'manager';
+    expect((await update('plain', { nombre: 'P' })).status).toBe(200);
 
-    expect(
-      bcrypt.compareSync(' con espacios ', stored('plain')?.password as string)
-    ).toBe(true);
+    sessionUid = 'root';
+    const before = Date.now();
+    await update('manager', { password: 'nueva' });
+    expect(stored('manager')?.sesionesDesde).toBeGreaterThanOrEqual(before);
+
+    sessionUid = 'manager';
+    expect((await update('plain', { nombre: 'Q' })).status).toBe(401);
   });
 
-  it('hashes a new password', async () => {
-    expect((await update('plain', { password: 'nueva' })).status).toBe(200);
-    expect(
-      bcrypt.compareSync('nueva', stored('plain')?.password as string)
-    ).toBe(true);
+  it('keeps the sessions after any other change', async () => {
+    await update('plain', { nombre: 'x', rol: 'directiva', activo: false });
+
+    expect(stored('plain')).not.toHaveProperty('sesionesDesde');
   });
 
-  it('changes the password of a user who never signed in', async () => {
-    user('never-signed-in', 'ujier');
+  it('stores the role of a user that had none', async () => {
+    store.set('usuarios/old', { nombre: 'old', activo: true });
 
-    expect((await update('never-signed-in', { password: 'n' })).status).toBe(
-      200
-    );
+    expect((await update('old', { rol: 'ujier' })).status).toBe(200);
+    expect(stored('old')?.rol).toBe('ujier');
   });
 
   it('lets a manager edit an ujier, sending the role unchanged', async () => {
@@ -241,6 +218,24 @@ describe('PATCH /api/usuarios/[id]', () => {
     expect(stored('root')).toEqual(before);
   });
 
+  it('does not let an ujier set the password of a higher role', async () => {
+    user('lead', 'ujier', ['usuarios.edit']);
+    user('board', 'directiva');
+    sessionUid = 'lead';
+
+    expect((await update('board', { password: 'x' })).status).toBe(403);
+    expect(stored('board')?.password).toBe('old-hash');
+    expect((await update('plain', { password: 'x' })).status).toBe(200);
+  });
+
+  it('lets an admin set the password of any role', async () => {
+    user('root2', 'admin');
+
+    for (const id of ['root2', 'manager', 'stronger']) {
+      expect((await update(id, { password: 'x' })).status).toBe(200);
+    }
+  });
+
   it.each([
     ['change a role', 'plain', { rol: 'directiva' }],
     ['promote itself', 'manager', { rol: 'admin' }],
@@ -257,7 +252,6 @@ describe('PATCH /api/usuarios/[id]', () => {
 
     expect((await update(id, body)).status).toBe(403);
     expect(stored(id)).toEqual(before);
-    expect(revoked).toEqual([]);
   });
 
   it('needs the activate permission to change the status', async () => {
@@ -290,16 +284,40 @@ describe('PATCH /api/usuarios/[id]', () => {
   });
 });
 
+describe('repeated names', () => {
+  // The login finds the account by name
+  it('are refused when creating or renaming', async () => {
+    const { size } = store;
+
+    const created = await create({
+      nombre: ' root ',
+      password: 'p',
+      rol: 'ujier',
+    });
+    expect(created.status).toBe(409);
+    expect(store.size).toBe(size);
+    expect((await update('plain', { nombre: 'root' })).status).toBe(409);
+    expect(stored('plain')?.nombre).toBe('plain');
+  });
+
+  it('do not block other changes of users who already share one', async () => {
+    store.set('usuarios/twin', { ...stored('plain') });
+
+    const res = await update('twin', { nombre: 'plain', activo: false });
+
+    expect(res.status).toBe(200);
+    expect(stored('twin')?.activo).toBe(false);
+  });
+});
+
 describe('DELETE /api/usuarios/[id]', () => {
   it('lets a manager delete an ujier but not an admin', async () => {
     sessionUid = 'manager';
 
     expect((await remove('root')).status).toBe(403);
     expect(stored('root')).toBeDefined();
-    expect(revoked).toEqual([]);
     expect((await remove('plain')).status).toBe(200);
     expect(stored('plain')).toBeUndefined();
-    expect(revoked).toEqual(['plain']);
   });
 
   it('answers 404 for a user that does not exist', async () => {
