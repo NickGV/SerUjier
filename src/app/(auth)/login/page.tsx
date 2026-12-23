@@ -5,7 +5,6 @@ import { useState, useRef, useEffect, Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Badge } from '@/shared/ui/badge';
 import { startSession } from '@/shared/lib/auth-client';
 import {
   LogIn,
@@ -20,8 +19,6 @@ import {
 interface Usuario {
   id: string;
   nombre: string;
-  rol: string;
-  activo: boolean;
 }
 
 export default function LoginPage() {
@@ -61,11 +58,6 @@ function LoginForm() {
     };
     fetchUsuarios();
   }, []);
-
-  // Solo usuarios activos para el autocompletado, pero los admins siempre están disponibles
-  const usuariosDisponibles = usuarios.filter(
-    (u) => u.activo || u.rol === 'admin'
-  );
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,7 +122,7 @@ function LoginForm() {
   };
 
   const handleInputFocus = () => {
-    if (nombre.length > 0 || usuariosDisponibles.length > 0) {
+    if (nombre.length > 0 || usuarios.length > 0) {
       setShowUserList(true);
     }
   };
@@ -151,13 +143,12 @@ function LoginForm() {
     };
   }, []);
 
-  const filteredUsuarios = usuariosDisponibles.filter((u) =>
+  const filteredUsuarios = usuarios.filter((u) =>
     u.nombre.toLowerCase().includes(nombre.toLowerCase())
   );
 
   // Mostrar todos los usuarios disponibles si no hay texto de búsqueda
-  const usuariosAMostrar =
-    nombre.length === 0 ? usuariosDisponibles : filteredUsuarios;
+  const usuariosAMostrar = nombre.length === 0 ? usuarios : filteredUsuarios;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-gray-100 p-4 md:p-6 pt-6 md:pt-12">
@@ -255,7 +246,7 @@ function LoginForm() {
                                 handleNombreSelect(usuario.nombre);
                               }
                             }}
-                            aria-label={`Seleccionar usuario ${usuario.nombre}, rol ${usuario.rol}`}
+                            aria-label={`Seleccionar usuario ${usuario.nombre}`}
                           >
                             <div className="flex items-center justify-between">
                               <div>
@@ -270,22 +261,6 @@ function LoginForm() {
                                     </span>
                                   )}
                                 </div>
-                              </div>
-                              <div className="flex flex-col items-end gap-1">
-                                <Badge
-                                  className={`text-sm ${
-                                    usuario.rol === 'admin'
-                                      ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                      : 'bg-green-50 text-green-700 border-green-200'
-                                  }`}
-                                >
-                                  {usuario.rol}
-                                </Badge>
-                                {!usuario.activo && usuario.rol !== 'admin' && (
-                                  <Badge className="text-sm bg-red-50 text-red-700 border-red-200">
-                                    Inactivo
-                                  </Badge>
-                                )}
                               </div>
                             </div>
                           </div>
@@ -404,25 +379,12 @@ function LoginForm() {
           {/* Stats */}
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-md">
             <CardContent className="p-6 md:p-8">
-              <div className="grid grid-cols-2 gap-6 text-center">
-                <div>
-                  <div className="text-xl md:text-2xl font-bold text-slate-700">
-                    {usuariosDisponibles.length}
-                  </div>
-                  <div className="text-sm md:text-base text-gray-500">
-                    Usuarios Disponibles
-                  </div>
+              <div className="text-center">
+                <div className="text-xl md:text-2xl font-bold text-slate-700">
+                  {usuarios.length}
                 </div>
-                <div>
-                  <div className="text-xl md:text-2xl font-bold text-blue-700">
-                    {
-                      usuariosDisponibles.filter((u) => u.rol === 'admin')
-                        .length
-                    }
-                  </div>
-                  <div className="text-sm md:text-base text-gray-500">
-                    Administradores
-                  </div>
+                <div className="text-sm md:text-base text-gray-500">
+                  Usuarios Disponibles
                 </div>
               </div>
             </CardContent>

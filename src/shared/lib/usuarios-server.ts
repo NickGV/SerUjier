@@ -36,7 +36,7 @@ export async function respond(handler: () => Promise<Response>) {
         { status: error.status }
       );
     }
-    console.error('Error in usuarios API:', error);
+    console.error('Error in the API:', error);
     return NextResponse.json({ error: 'Error del servidor' }, { status: 500 });
   }
 }

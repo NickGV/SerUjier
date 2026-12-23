@@ -7,6 +7,7 @@ rules_version = '2';
 // usuarios/{uid}        nombre, rol (admin | directiva | ujier), activo, fechaCreacion,
 //                       sesionesDesde (ms; sign-ins before it are not valid)
 // credenciales/{uid}    password hashes. Denied to everyone: only the server reads them
+// intentosLogin/{uid}   recent sign-in attempts. Denied to everyone, like the hashes
 // permisos/{uid}        userId, permisos (list, see src/shared/types/permisos.ts),
 //                       updatedAt, updatedBy
 // amigos/{id}           nombre*, telefono, direccion, notas, fechaRegistro, migratedFrom

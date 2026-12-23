@@ -29,7 +29,10 @@ import {
   DELETE as deleteSession,
   POST as postSession,
 } from '@/app/api/auth/session/route';
-import { POST as login } from '@/app/api/auth/usuarios-login/route';
+import {
+  GET as listUsers,
+  POST as login,
+} from '@/app/api/auth/usuarios-login/route';
 import { adminDb } from '@/shared/lib/firebase-admin';
 import type { FakeDb } from '@/test-utils/fake-firestore';
 
@@ -40,9 +43,10 @@ const usuarios = {
     store.set(`usuarios/${id}`, data),
 };
 
-const post = (body: unknown) =>
+const post = (body: unknown, address = '10.0.0.1') =>
   new Request('http://localhost/api', {
     method: 'POST',
+    headers: { 'x-forwarded-for': address },
     body: JSON.stringify(body),
   });
 
@@ -108,6 +112,112 @@ describe('POST /api/auth/usuarios-login', () => {
     const wrong = await login(post({ nombre: 'Ana', password: 'otra' }));
 
     expect([right.status, wrong.status]).toEqual([200, 401]);
+  });
+});
+
+describe('login answers', () => {
+  it.each([
+    ['a wrong password', { nombre: 'Ana', password: 'otra' }],
+    ['an unknown name', { nombre: 'Nadie', password: 'secreta' }],
+    ['an inactive user', { nombre: 'Luis', password: 'secreta' }],
+    ['a user without a password', { nombre: 'Sin', password: 'secreta' }],
+  ])('are the same for %s', async (_case, body) => {
+    usuarios.set('u3', { nombre: 'Sin', rol: 'ujier', activo: true });
+    store.set('credenciales/u2', { hash: bcrypt.hashSync('secreta', 4) });
+
+    const res = await login(post(body));
+
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({
+      error: 'Usuario o contraseña incorrectos',
+    });
+    expect(mockAuth.createCustomToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null],
+    [{}],
+    [{ nombre: 'Ana' }],
+    [{ nombre: 5, password: 'x' }],
+    [{ nombre: 'Ana', password: 5 }],
+  ])('refuse the invalid body %j', async (body) => {
+    expect((await login(post(body))).status).toBe(400);
+  });
+});
+
+describe('login attempts', () => {
+  const attempt = async (password: string, address?: string, nombre = 'Ana') =>
+    (await login(post({ nombre, password }, address))).status;
+  const fail = async (times: number, address?: string) => {
+    for (let i = 0; i < times; i++) {
+      expect(await attempt('otra', address)).toBe(401);
+    }
+  };
+
+  it('stop after five failures, even with the right password', async () => {
+    await fail(5);
+
+    const res = await login(post({ nombre: 'Ana', password: 'secreta' }));
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toBe(
+      'Demasiados intentos. Intente nuevamente en 15 min.'
+    );
+  });
+
+  it('are counted for each account and each address', async () => {
+    usuarios.set('u3', { nombre: 'Eva', rol: 'ujier', activo: true });
+    store.set('credenciales/u3', { hash: bcrypt.hashSync('secreta', 4) });
+    await fail(5);
+
+    expect(await attempt('secreta', undefined, 'Eva')).toBe(200);
+    expect(await attempt('secreta', '10.0.0.2')).toBe(200);
+  });
+
+  it('start again after 15 minutes', async () => {
+    await fail(5);
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now');
+
+    clock.mockReturnValue(now + 14 * 60_000);
+    expect(await attempt('secreta')).toBe(429);
+    clock.mockReturnValue(now + 15 * 60_000);
+    expect(await attempt('secreta')).toBe(200);
+    clock.mockRestore();
+  });
+
+  it('start again after signing in', async () => {
+    await fail(4);
+    expect(await attempt('secreta')).toBe(200);
+    await fail(5);
+  });
+
+  it('stop at 50 for one account, from any address', async () => {
+    for (let i = 0; i < 10; i++) {
+      await fail(5, `10.0.1.${i}`);
+    }
+
+    expect(await attempt('secreta', '10.0.2.1')).toBe(429);
+  });
+
+  it('cannot go over the limit in parallel', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () => attempt('otra'))
+    );
+
+    expect(results.filter((status) => status === 401)).toHaveLength(5);
+  });
+});
+
+describe('GET /api/auth/usuarios-login', () => {
+  it('lists only the id and name of the users who can sign in', async () => {
+    usuarios.set('a1', { nombre: 'Root', rol: 'admin', activo: false });
+
+    expect(await (await listUsers()).json()).toEqual({
+      usuarios: [
+        { id: 'u1', nombre: 'Ana' },
+        { id: 'a1', nombre: 'Root' },
+      ],
+    });
   });
 });
 

@@ -49,6 +49,22 @@ const respond = (login: unknown, session: unknown = reply(200, {})) =>
   });
 
 describe('login page', () => {
+  it('offers every name the server lists', async () => {
+    fetchMock.mockResolvedValue(
+      reply(200, { usuarios: [{ id: 'u1', nombre: 'Ana' }] })
+    );
+    render(<LoginPage />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /lista de usuarios/i })
+    );
+    fireEvent.click(await screen.findByRole('option', { name: /Ana/ }));
+
+    expect(
+      screen.getByPlaceholderText('Escriba o seleccione su nombre')
+    ).toHaveValue('Ana');
+  });
+
   it('signs in to Firebase and sends the ID token to the server', async () => {
     respond(reply(200, { success: true, customToken: 'custom:u1' }));
     submit();
@@ -66,10 +82,12 @@ describe('login page', () => {
   });
 
   it('shows the server error for wrong credentials', async () => {
-    respond(reply(401, { error: 'Contraseña incorrecta' }));
+    respond(reply(401, { error: 'Usuario o contraseña incorrectos' }));
     submit();
 
-    expect(await screen.findByText('Contraseña incorrecta')).toBeVisible();
+    expect(
+      await screen.findByText('Usuario o contraseña incorrectos')
+    ).toBeVisible();
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
