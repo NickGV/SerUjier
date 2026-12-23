@@ -24,5 +24,5 @@ export function useMiembros() {
     loadMiembros();
   }, []);
 
-  return { miembros, setMiembros, loading, error, setError };
+  return { miembros, setMiembros, loading, error };
 }

@@ -29,8 +29,9 @@ it('saves nothing without an account', async () => {
       canEditFullProfile: true,
       canEditLimitedFields: false,
       canToggleStatus: true,
+      currentUserId: 'me',
+      logout: jest.fn(),
       onSaved,
-      onError: jest.fn(),
     })
   );
   await act(() => result.current.handleSave());

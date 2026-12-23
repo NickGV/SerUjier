@@ -16,6 +16,7 @@ import { useModulePermissions } from '@/shared/hooks/use-permisos';
 import { Button } from '@/shared/ui/button';
 import { Save } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
+import { useUser } from '@/shared/contexts/user-context';
 
 export default function UjierDetailPage() {
   return (
@@ -29,6 +30,7 @@ function UjierDetailContent() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
+  const { user, logout } = useUser();
 
   // Before useUsuarioDetail, so that permissions are requested before the account
   const {
@@ -39,7 +41,7 @@ function UjierDetailContent() {
     isAdmin,
   } = useModulePermissions('usuarios');
 
-  const { ujier, loading, error, setError, editedUsuario, setEditedUsuario } =
+  const { ujier, loading, error, editedUsuario, setEditedUsuario } =
     useUsuarioDetail(id);
 
   // Only an admin edits the whole profile; usuarios.edit gives limited fields
@@ -57,8 +59,9 @@ function UjierDetailContent() {
     canEditFullProfile,
     canEditLimitedFields,
     canToggleStatus,
+    currentUserId: user?.id,
+    logout,
     onSaved: () => router.back(),
-    onError: setError,
   });
 
   const goBack = () => router.back();
