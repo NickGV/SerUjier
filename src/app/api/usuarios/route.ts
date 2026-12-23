@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { setPassword } from '@/shared/lib/credentials';
+import { adminDb } from '@/shared/lib/firebase-admin';
 import {
   forbidden,
-  hashPassword,
   parseNombre,
   parsePassword,
   parseRol,
@@ -30,12 +31,14 @@ export const POST = (req: Request) =>
     await requireFreeNombre(nombre);
 
     const user = usuariosCollection().doc();
-    await user.set({
+    const batch = adminDb.batch();
+    batch.set(user, {
       nombre,
-      password: await hashPassword(password),
       rol,
       activo: true,
       fechaCreacion: new Date().toISOString(),
     });
+    await setPassword(batch, user.id, password);
+    await batch.commit();
     return NextResponse.json({ id: user.id }, { status: 201 });
   });

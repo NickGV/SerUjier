@@ -59,8 +59,8 @@ public/
 ├─ sw.js                # Service worker personalizado
 └─ robots.txt           # Reglas para crawlers
 scripts/
-├─ create-admin-user.ts # Utilidad para crear usuarios administradores
-└─ seed-usuarios.ts     # Script de carga inicial de datos
+├─ create-admin-user.ts    # Crea un administrador o le devuelve el acceso
+└─ move-password-hashes.ts # Mueve las contraseñas cifradas a una colección privada
 ```
 
 ## Requisitos previos
@@ -159,8 +159,8 @@ Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
 - `pnpm lint`: ejecuta ESLint sobre el proyecto.
 - `pnpm test`: ejecuta la suite de Jest.
 - `pnpm check`: corre formato, lint y type-check en conjunto.
-- `scripts/create-admin-user.ts`: crea un usuario con rol de administrador (ejecuta con `pnpm dlx tsx scripts/create-admin-user.ts`).
-- `scripts/seed-usuarios.ts`: carga datos iniciales de usuarios (ejecuta con `pnpm dlx tsx scripts/seed-usuarios.ts`).
+- `scripts/create-admin-user.ts`: crea un administrador, o le devuelve el acceso a uno que ya existe. Lee la contraseña de `ADMIN_PASSWORD`; el uso está en el encabezado del archivo.
+- `scripts/move-password-hashes.ts`: mueve las contraseñas cifradas de `usuarios` a `credenciales`. Sin `--execute` solo muestra cuántas movería.
 
 > Si prefieres otra herramienta para ejecutar TypeScript (por ejemplo `ts-node`), ajústala en los comandos anteriores.
 

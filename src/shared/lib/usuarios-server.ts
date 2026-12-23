@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/shared/lib/auth';
 import { adminDb } from '@/shared/lib/firebase-admin';
@@ -11,8 +10,6 @@ import {
 export const usuariosCollection = () => adminDb.collection('usuarios');
 export const permisosDoc = (id: string) =>
   adminDb.collection('permisos').doc(id);
-
-export const hashPassword = (password: string) => bcrypt.hash(password, 10);
 
 /** Ends a request with a message the UI can show as is. */
 export class HttpError extends Error {

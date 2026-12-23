@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
+import {
+  afterNewPassword,
+  deletePassword,
+  setPassword,
+} from '@/shared/lib/credentials';
+import { adminDb } from '@/shared/lib/firebase-admin';
 import { canManageAccount, canSetPassword } from '@/shared/lib/user-access';
 import {
   forbidden,
-  hashPassword,
   HttpError,
   parseNombre,
   parsePassword,
@@ -72,8 +77,7 @@ export const PATCH = (req: Request, { params }: Context) =>
       if (!canSetPassword(actor, target)) {
         throw forbidden();
       }
-      changes.password = await hashPassword(password);
-      changes.sesionesDesde = Date.now();
+      Object.assign(changes, afterNewPassword());
     }
     if (Object.keys(changes).length > 0) {
       if (!canManageAccount(actor, target)) {
@@ -82,7 +86,12 @@ export const PATCH = (req: Request, { params }: Context) =>
       if (changes.nombre) {
         await requireFreeNombre(changes.nombre as string);
       }
-      await usuariosCollection().doc(id).update(changes);
+      const batch = adminDb.batch();
+      batch.update(usuariosCollection().doc(id), changes);
+      if (password) {
+        await setPassword(batch, id, password);
+      }
+      await batch.commit();
     }
     return NextResponse.json({ ok: true });
   });
@@ -98,6 +107,9 @@ export const DELETE = (_req: Request, { params }: Context) =>
       throw forbidden();
     }
 
-    await usuariosCollection().doc(id).delete();
+    const batch = adminDb.batch();
+    batch.delete(usuariosCollection().doc(id));
+    deletePassword(batch, id);
+    await batch.commit();
     return NextResponse.json({ ok: true });
   });
