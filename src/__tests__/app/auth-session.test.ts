@@ -145,6 +145,19 @@ describe('login answers', () => {
   });
 });
 
+describe('a user whose status is not stored as active', () => {
+  it.each([undefined, null, 0, 'false'])(
+    'cannot sign in (%p)',
+    async (activo) => {
+      usuarios.set('u1', { ...usuarios.get('u1'), activo });
+
+      const res = await login(post({ nombre: 'Ana', password: 'secreta' }));
+      expect(res.status).toBe(401);
+      expect(await (await listUsers()).json()).toEqual({ usuarios: [] });
+    }
+  );
+});
+
 describe('login attempts', () => {
   const attempt = async (password: string, address?: string, nombre = 'Ana') =>
     (await login(post({ nombre, password }, address))).status;
@@ -189,6 +202,35 @@ describe('login attempts', () => {
     await fail(4);
     expect(await attempt('secreta')).toBe(200);
     await fail(5);
+  });
+
+  it('from other addresses stay counted after signing in', async () => {
+    for (let i = 0; i < 9; i++) {
+      await fail(5, `10.0.1.${i}`);
+    }
+    expect(await attempt('secreta', '10.0.2.1')).toBe(200);
+
+    expect(await attempt('secreta', '10.0.1.0')).toBe(429);
+    await fail(5, '10.0.2.2');
+    expect(await attempt('secreta', '10.0.2.3')).toBe(429);
+  });
+
+  it.each(['constructor', '__proto__', '__x__', 'x'.repeat(3000)])(
+    'are limited for any address (%#)',
+    async (address) => {
+      await fail(5, address);
+      expect(await attempt('secreta', address)).toBe(429);
+    }
+  );
+
+  it('are refused, not failed, when too many arrive at once', async () => {
+    const busy = Object.assign(new Error('Transaction lock timeout'), {
+      code: 10,
+    });
+    jest.spyOn(adminDb, 'runTransaction').mockRejectedValueOnce(busy);
+
+    expect(await attempt('secreta')).toBe(429);
+    expect(await attempt('secreta')).toBe(200);
   });
 
   it('stop at 50 for one account, from any address', async () => {
