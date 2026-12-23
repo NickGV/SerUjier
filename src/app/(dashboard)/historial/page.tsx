@@ -2,7 +2,10 @@
 
 import { RoleGuard } from '@/shared/components/role-guard';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
-import { deleteHistorialRecord, fetchHistorial } from '@/shared/lib/utils';
+import {
+  deleteHistorialRecord,
+  fetchHistorial,
+} from '@/shared/firebase/historial';
 import {
   normalizeHistorialRecord,
   type HistorialRecordRaw,

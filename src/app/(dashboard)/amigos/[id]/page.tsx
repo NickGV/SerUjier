@@ -28,23 +28,19 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
-import { getAmigoById, updateAmigo, deleteAmigo } from '@/shared/lib/utils';
-
-interface AmigoDetail {
-  id: string;
-  nombre: string;
-  telefono?: string;
-  notas?: string;
-  fechaRegistro: string;
-  migratedFrom?: 'visitas' | 'simpatizantes' | null;
-}
+import {
+  deleteAmigo,
+  getAmigoById,
+  updateAmigo,
+} from '@/shared/firebase/amigos';
+import { type Amigo } from '@/types/amigos';
 
 const AmigoDetail = () => {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
   const { canEdit, canDelete } = useModulePermissions('amigos');
-  const [amigo, setAmigo] = useState<AmigoDetail | null>(null);
+  const [amigo, setAmigo] = useState<Amigo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -163,6 +159,17 @@ const AmigoDetail = () => {
       </div>
     );
   }
+
+  const registro = amigo.fechaRegistro ? new Date(amigo.fechaRegistro) : null;
+  const fechaRegistro =
+    registro?.toLocaleDateString('es-ES', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }) ?? 'Sin fecha';
+  const diasDesdeRegistro = registro
+    ? `${Math.floor((Date.now() - registro.getTime()) / 86_400_000)} días`
+    : 'Sin fecha';
 
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 md:space-y-8 min-h-screen max-w-full overflow-x-hidden">
@@ -325,11 +332,7 @@ const AmigoDetail = () => {
                 Fecha de Registro
               </p>
               <p className="text-gray-600 text-sm sm:text-base">
-                {new Date(amigo.fechaRegistro).toLocaleDateString('es-ES', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
+                {fechaRegistro}
               </p>
             </div>
           </div>
@@ -356,11 +359,7 @@ const AmigoDetail = () => {
                 variant="outline"
                 className="text-xs sm:text-sm md:text-base px-2 sm:px-3 md:px-4 py-1 sm:py-2 w-fit"
               >
-                {new Date(amigo.fechaRegistro).toLocaleDateString('es-ES', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
+                {fechaRegistro}
               </Badge>
             </div>
             <div className="flex flex-col gap-2 sm:gap-3 p-3 sm:p-4 bg-emerald-50 rounded-lg sm:rounded-xl">
@@ -371,12 +370,7 @@ const AmigoDetail = () => {
                 variant="outline"
                 className="bg-emerald-100 text-emerald-700 border-emerald-300 text-xs sm:text-sm md:text-base px-2 sm:px-3 md:px-4 py-1 sm:py-2 w-fit"
               >
-                {Math.floor(
-                  (new Date().getTime() -
-                    new Date(amigo.fechaRegistro).getTime()) /
-                    (1000 * 60 * 60 * 24)
-                )}{' '}
-                días
+                {diasDesdeRegistro}
               </Badge>
             </div>
           </div>

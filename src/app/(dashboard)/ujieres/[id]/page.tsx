@@ -1,7 +1,7 @@
 'use client';
 
 import { RoleGuard } from '@/shared/components/role-guard';
-import { getUjierById, updateUjier } from '@/shared/firebase/usuarios';
+import { getUsuarioById, updateUsuario } from '@/shared/firebase/usuarios';
 import { useModulePermissions } from '@/shared/hooks/use-permisos';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -86,7 +86,7 @@ function UjierDetailContent() {
     if (id) {
       const fetchUjier = async () => {
         try {
-          const data = await getUjierById(id);
+          const data = await getUsuarioById(id);
           if (data) {
             setUjier(data);
             setEditedUsuario({
@@ -166,7 +166,7 @@ function UjierDetailContent() {
         dataToUpdate.activo = editedUsuario.activo;
       }
 
-      await updateUjier(ujier.id, dataToUpdate);
+      await updateUsuario(ujier.id, dataToUpdate);
       router.back();
     } catch (err) {
       console.error('Error updating usuario:', err);

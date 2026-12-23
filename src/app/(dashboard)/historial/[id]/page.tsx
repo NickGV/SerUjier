@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser } from '@/shared/contexts/user-context';
-import { getHistorialRecordById, fetchAmigos } from '@/shared/lib/utils';
+import { fetchAmigos } from '@/shared/firebase/amigos';
+import { getHistorialRecordById } from '@/shared/firebase/historial';
 import { fetchMiembros } from '@/shared/firebase/miembros';
 import { type Miembro } from '@/shared/types';
 import { RoleGuard } from '@/shared/components/role-guard';

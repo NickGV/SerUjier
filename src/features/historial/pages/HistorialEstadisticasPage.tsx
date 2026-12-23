@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RoleGuard } from '@/shared/components/role-guard';
-import { fetchAmigos, fetchHistorial } from '@/shared/lib/utils';
+import { fetchAmigos } from '@/shared/firebase/amigos';
+import { fetchHistorial } from '@/shared/firebase/historial';
 import { fetchMiembros } from '@/shared/firebase/miembros';
 import { Button } from '@/shared/ui/button';
 import {

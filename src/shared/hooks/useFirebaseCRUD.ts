@@ -1,31 +1,14 @@
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  updateDoc,
-  type DocumentReference,
-  type UpdateData,
-} from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { db } from '../lib';
+import { collectionOf } from '../firebase/collection';
 import {
   cleanDataForFirebase,
   cleanUpdateForFirebase,
 } from '../lib/firestore-data';
 
 // Tipo para las opciones de configuración del hook
-export interface UseFirebaseCRUDOptions<_T> {
+export interface UseFirebaseCRUDOptions {
   collectionName: string;
-  orderByField?: string;
-  orderDirection?: 'asc' | 'desc';
-  onSuccess?: (message: string) => void;
-  onError?: (error: Error) => void;
 }
 
 // Tipo para el retorno del hook
@@ -39,7 +22,6 @@ export interface UseFirebaseCRUDReturn<T> {
   addItem: (data: Omit<T, 'id'>) => Promise<void>;
   updateItem: (id: string, data: Partial<T>) => Promise<void>;
   deleteItem: (id: string) => Promise<void>;
-  getItemById: (id: string) => Promise<T | null>;
   refreshItems: () => Promise<void>;
 }
 
@@ -48,17 +30,10 @@ export interface UseFirebaseCRUDReturn<T> {
  * @param options Configuración del hook
  * @returns Funciones CRUD y estado
  */
-export function useFirebaseCRUD<T extends { id: string }>(
-  options: UseFirebaseCRUDOptions<T>
-): UseFirebaseCRUDReturn<T> {
-  const {
-    collectionName,
-    orderByField = 'nombre',
-    orderDirection = 'asc',
-    onSuccess,
-    onError,
-  } = options;
-
+export function useFirebaseCRUD<T extends { id: string }>({
+  collectionName,
+}: UseFirebaseCRUDOptions): UseFirebaseCRUDReturn<T> {
+  const documents = collectionOf<T>(collectionName);
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,24 +47,12 @@ export function useFirebaseCRUD<T extends { id: string }>(
       setLoading(true);
       setError(null);
 
-      const q = query(
-        collection(db, collectionName),
-        orderBy(orderByField, orderDirection)
-      );
-      const querySnapshot = await getDocs(q);
-
-      const itemsData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as T[];
-
-      setItems(itemsData);
+      setItems(await documents.list('nombre', 'asc'));
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : `Error cargando ${collectionName}`;
       setError(msg);
       toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(msg));
     } finally {
       setLoading(false);
     }
@@ -100,10 +63,10 @@ export function useFirebaseCRUD<T extends { id: string }>(
     setIsAdding(true);
     try {
       const cleanedData = cleanDataForFirebase(data);
-      const docRef = await addDoc(collection(db, collectionName), cleanedData);
+      const { id } = await documents.add(cleanedData);
 
       const newItem = {
-        id: docRef.id,
+        id,
         ...cleanedData,
       } as T;
 
@@ -111,12 +74,10 @@ export function useFirebaseCRUD<T extends { id: string }>(
 
       const message = `${collectionName.slice(0, -1)} agregado exitosamente`;
       toast.success(message);
-      onSuccess?.(message);
     } catch (err) {
       const msg = `Error agregando ${collectionName.slice(0, -1)}`;
       setError(msg);
       toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(msg));
       throw err;
     } finally {
       setIsAdding(false);
@@ -133,11 +94,7 @@ export function useFirebaseCRUD<T extends { id: string }>(
         return;
       }
 
-      const docRef = doc(db, collectionName, id) as DocumentReference<
-        Record<string, unknown>,
-        Record<string, unknown>
-      >;
-      await updateDoc(docRef, cleanedData as UpdateData<T>);
+      await documents.update(id, cleanedData);
 
       setItems(
         items.map((item) =>
@@ -147,12 +104,10 @@ export function useFirebaseCRUD<T extends { id: string }>(
 
       const message = `${collectionName.slice(0, -1)} actualizado exitosamente`;
       toast.success(message);
-      onSuccess?.(message);
     } catch (err) {
       const msg = `Error actualizando ${collectionName.slice(0, -1)}`;
       setError(msg);
       toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(msg));
       throw err;
     } finally {
       setIsUpdating(false);
@@ -164,8 +119,7 @@ export function useFirebaseCRUD<T extends { id: string }>(
     setIsDeleting(true);
     try {
       const item = items.find((i) => i.id === id);
-      const docRef = doc(db, collectionName, id);
-      await deleteDoc(docRef);
+      await documents.remove(id);
 
       setItems(items.filter((item) => item.id !== id));
 
@@ -178,37 +132,13 @@ export function useFirebaseCRUD<T extends { id: string }>(
         : `${collectionName.slice(0, -1)} eliminado exitosamente`;
 
       toast.success(message);
-      onSuccess?.(message);
     } catch (err) {
       const msg = `Error eliminando ${collectionName.slice(0, -1)}`;
       setError(msg);
       toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(msg));
       throw err;
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  // Obtener un documento por ID
-  const getItemById = async (id: string): Promise<T | null> => {
-    try {
-      const docRef = doc(db, collectionName, id);
-      const docSnap = await getDoc(docRef);
-
-      if (docSnap.exists()) {
-        return {
-          id: docSnap.id,
-          ...docSnap.data(),
-        } as T;
-      } else {
-        throw new Error(`${collectionName.slice(0, -1)} no encontrado`);
-      }
-    } catch (err) {
-      const msg = `Error obteniendo ${collectionName.slice(0, -1)}`;
-      toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(msg));
-      throw err;
     }
   };
 
@@ -227,7 +157,6 @@ export function useFirebaseCRUD<T extends { id: string }>(
     addItem,
     updateItem,
     deleteItem,
-    getItemById,
     refreshItems: loadItems,
   };
 }

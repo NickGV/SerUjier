@@ -10,8 +10,8 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/shared/hooks/use-permisos', () => ({
   useModulePermissions: () => mockPermissions,
 }));
-jest.mock('@/shared/lib/utils', () => ({
-  ...jest.requireActual('@/shared/lib/utils'),
+jest.mock('@/shared/firebase/amigos', () => ({
+  ...jest.requireActual('@/shared/firebase/amigos'),
   getAmigoById: async () => ({ id: 'a1', nombre: 'Eva', fechaRegistro: '' }),
 }));
 
@@ -41,5 +41,12 @@ describe('friend detail page', () => {
     ],
   ])('with %j offers %j', async (permissions, expected) => {
     expect(await buttons(permissions)).toEqual(expected);
+  });
+
+  it('says so when there is no registration date', async () => {
+    render(<AmigoDetail />);
+
+    expect(await screen.findAllByText('Sin fecha')).toHaveLength(3);
+    expect(screen.queryByText(/Invalid Date|NaN/)).not.toBeInTheDocument();
   });
 });

@@ -23,12 +23,9 @@ jest.mock('@/shared/contexts/user-context', () => ({
   useUser: () => ({ user }),
 }));
 
-jest.mock('@/firebase/amigos', () => ({
+jest.mock('@/shared/firebase', () => ({
   addAmigo: jest.fn(),
   fetchAmigos: async () => [{ id: 'a1', nombre: 'Amigo Uno' }],
-}));
-
-jest.mock('@/shared/firebase', () => ({
   addHeRestauracion: jest.fn(),
   fetchHeRestauracion: async () => [],
   fetchMiembros: async () => [
@@ -36,7 +33,7 @@ jest.mock('@/shared/firebase', () => ({
     { id: 'm2', nombre: 'Hermano Dos', categoria: 'hermano' },
     { id: 'm3', nombre: 'Hermana Uno', categoria: 'hermana' },
   ],
-  fetchUjieres: async () => [{ id: 'u1', nombre: 'Ujier Uno', activo: true }],
+  fetchUsuarios: async () => [{ id: 'u1', nombre: 'Ujier Uno', activo: true }],
   getHistorialRecordById: jest.fn(),
   saveConteo: jest.fn(),
   updateHistorialRecord: jest.fn(),

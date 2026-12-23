@@ -1,16 +1,5 @@
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  updateDoc,
-} from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { type MiembroSimplificado, type MiembrosAsistieron } from '../types';
+import { collectionOf } from './collection';
 
 export interface HistorialRecord {
   id: string;
@@ -34,73 +23,20 @@ export interface HistorialRecord {
   }>;
 }
 
-export async function fetchHistorial(): Promise<HistorialRecord[]> {
-  try {
-    const q = query(collection(db, 'historial'), orderBy('fecha', 'desc'));
-    const querySnapshot = await getDocs(q);
+const historial = collectionOf<HistorialRecord>('historial', {
+  label: 'Registro de historial',
+});
 
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as HistorialRecord[];
-  } catch (error) {
-    console.error('Error fetching historial:', error);
-    throw error;
-  }
-}
+export const fetchHistorial = () => historial.list('fecha', 'desc');
 
-export async function saveConteo(
-  conteoData: Omit<HistorialRecord, 'id'>
-): Promise<{ id: string }> {
-  try {
-    const docRef = await addDoc(collection(db, 'historial'), conteoData);
-    return { id: docRef.id };
-  } catch (error) {
-    console.error('Error saving conteo:', error);
-    throw error;
-  }
-}
+export const getHistorialRecordById = (id: string) => historial.get(id);
 
-export async function updateHistorialRecord(
+export const saveConteo = (conteo: Omit<HistorialRecord, 'id'>) =>
+  historial.add(conteo);
+
+export const updateHistorialRecord = (
   id: string,
-  data: Partial<HistorialRecord>
-): Promise<void> {
-  try {
-    const historialRef = doc(db, 'historial', id);
-    await updateDoc(historialRef, data);
-  } catch (error) {
-    console.error('Error updating historial record:', error);
-    throw error;
-  }
-}
+  changes: Partial<HistorialRecord>
+) => historial.update(id, changes);
 
-export async function deleteHistorialRecord(id: string): Promise<void> {
-  try {
-    const historialRef = doc(db, 'historial', id);
-    await deleteDoc(historialRef);
-  } catch (error) {
-    console.error('Error deleting historial record:', error);
-    throw error;
-  }
-}
-
-export async function getHistorialRecordById(
-  id: string
-): Promise<HistorialRecord> {
-  try {
-    const historialRef = doc(db, 'historial', id);
-    const historialSnap = await getDoc(historialRef);
-
-    if (historialSnap.exists()) {
-      return {
-        id: historialSnap.id,
-        ...historialSnap.data(),
-      } as HistorialRecord;
-    } else {
-      throw new Error('Registro de historial no encontrado');
-    }
-  } catch (error) {
-    console.error('Error fetching historial record by id:', error);
-    throw error;
-  }
-}
+export const deleteHistorialRecord = (id: string) => historial.remove(id);
