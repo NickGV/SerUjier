@@ -176,7 +176,7 @@ Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
 
 - Configura tus variables de entorno en la plataforma de hosting (Vercel, Cloud Run, etc.).
 - Asegúrate de que el dominio de producción esté agregado a Firebase Authentication.
-- Habilita Firestore y revisa las reglas en `firestore.rules` antes de desplegar. `pnpm test:rules` las prueba por colección y rol en el emulador (necesita Java 21 o superior).
+- Habilita Firestore y revisa las reglas en `firestore.rules` antes de desplegar. `pnpm test:rules` las prueba por colección y rol en el emulador (necesita Java 25 o superior).
 - Vercel soporta automáticamente las rutas de API de Next.js; en otros entornos asegúrate de tener Node 18+ y soporte para funciones serverless o servidor Node dedicado.
 
 ## Contribuciones
