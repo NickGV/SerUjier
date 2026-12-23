@@ -159,6 +159,8 @@ Para generar una build de producción ejecuta `pnpm build` y luego `pnpm start`.
 - `pnpm lint`: ejecuta ESLint sobre el proyecto.
 - `pnpm test`: ejecuta la suite de Jest.
 - `pnpm check`: corre formato, lint y type-check en conjunto.
+- `scripts/backup-firestore.js`: guarda todas las colecciones en un archivo JSON (`node scripts/backup-firestore.js`).
+- `scripts/restore-firestore.js`: muestra lo que restauraría de un backup, y lo escribe solo con `--execute`.
 - `scripts/create-admin-user.ts`: crea un usuario con rol de administrador (ejecuta con `pnpm dlx tsx scripts/create-admin-user.ts`).
 - `scripts/seed-usuarios.ts`: carga datos iniciales de usuarios (ejecuta con `pnpm dlx tsx scripts/seed-usuarios.ts`).
 
