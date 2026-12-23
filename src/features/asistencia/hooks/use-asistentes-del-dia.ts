@@ -4,34 +4,52 @@ import type {
   AmigoLite,
   CategoriaPlural,
   ConteoState,
-  ConteoStateWithIndex,
 } from '@/features/asistencia/types';
 import { addAmigo, addHeRestauracion } from '@/shared/firebase';
 import { type HeRestauracion, type MiembroSimplificado } from '@/shared/types';
 import { type Dispatch, type SetStateAction } from 'react';
+import { todayISODate } from '@/shared/lib/dates';
 
 interface UseAsistentesDelDiaProps {
-  conteoState: ConteoState;
-  updateConteo: (updates: Partial<ConteoState>) => void;
+  updateConteo: (change: (conteo: ConteoState) => Partial<ConteoState>) => void;
   setAmigos: Dispatch<SetStateAction<AmigoLite[]>>;
   setHeRestauracion: Dispatch<SetStateAction<HeRestauracion[]>>;
 }
 
 export const categoriaKey = (c: CategoriaPlural) => `${c}DelDia` as const;
 
+type PersonList = {
+  [K in keyof ConteoState]: ConteoState[K] extends { id: string }[] ? K : never;
+}[keyof ConteoState];
+
+const without =
+  (id: string) =>
+  <T extends { id: string }>(list: T[]) =>
+    list.filter((person) => person.id !== id);
+
+const idAndName = ({ id, nombre }: MiembroSimplificado) => ({ id, nombre });
+
 /** Adds and removes the people counted by name, in the open count. */
 export function useAsistentesDelDia({
-  conteoState,
   updateConteo,
   setAmigos,
   setHeRestauracion,
 }: UseAsistentesDelDiaProps) {
+  /**
+   * Always from the list as it is when the change applies: several changes can
+   * come from one click, and saving a new person takes a while.
+   */
+  const changeList = <K extends PersonList>(
+    key: K,
+    change: (list: ConteoState[K]) => ConteoState[K]
+  ) =>
+    updateConteo(
+      (conteo) => ({ [key]: change(conteo[key]) }) as Partial<ConteoState>
+    );
+
   const amigosHandlers = {
-    handleAdd: (newAmigos: AmigoLite[]) => {
-      updateConteo({
-        amigosDelDia: [...conteoState.amigosDelDia, ...newAmigos],
-      });
-    },
+    handleAdd: (newAmigos: AmigoLite[]) =>
+      changeList('amigosDelDia', (list) => [...list, ...newAmigos]),
 
     handleAddNew: async (amigoData: {
       nombre: string;
@@ -42,7 +60,7 @@ export function useAsistentesDelDia({
         nombre: amigoData.nombre,
         telefono: amigoData.telefono ?? '',
         notas: amigoData.notas ?? '',
-        fechaRegistro: new Date().toISOString().split('T')[0],
+        fechaRegistro: todayISODate(),
         migratedFrom: null,
       };
       const result = await addAmigo(amigoInput);
@@ -51,44 +69,28 @@ export function useAsistentesDelDia({
         id: (result as { id: string }).id,
       };
 
-      updateConteo({
-        amigosDelDia: [...conteoState.amigosDelDia, creado],
-      });
+      changeList('amigosDelDia', (list) => [...list, creado]);
       setAmigos((prev) => [...prev, creado]);
     },
 
-    handleRemove: (amigoId: string) => {
-      updateConteo({
-        amigosDelDia: conteoState.amigosDelDia.filter((a) => a.id !== amigoId),
-      });
-    },
+    handleRemove: (amigoId: string) =>
+      changeList('amigosDelDia', without(amigoId)),
 
-    handleClearAll: () => {
-      updateConteo({
-        amigosDelDia: [],
-      });
-    },
+    handleClearAll: () => changeList('amigosDelDia', () => []),
   };
 
   const heRestauracionHandlers = {
-    handleAdd: (newHeRestauracion: HeRestauracion[]) => {
-      const simplified = newHeRestauracion.map((h) => ({
-        id: h.id,
-        nombre: h.nombre,
-      }));
-      updateConteo({
-        heRestauracionDelDia: [
-          ...conteoState.heRestauracionDelDia,
-          ...simplified,
-        ],
-      });
-    },
+    handleAdd: (newHeRestauracion: HeRestauracion[]) =>
+      changeList('heRestauracionDelDia', (list) => [
+        ...list,
+        ...newHeRestauracion.map(idAndName),
+      ]),
 
     handleAddNew: async (
       heRestauracionData: Omit<HeRestauracion, 'id'> & { nombre: string }
     ) => {
       const withFecha = {
-        fechaRegistro: new Date().toISOString().split('T')[0],
+        fechaRegistro: todayISODate(),
         ...heRestauracionData,
       };
       const result = await addHeRestauracion(withFecha);
@@ -97,67 +99,34 @@ export function useAsistentesDelDia({
         ...withFecha,
       };
 
-      const simplified = {
-        id: creado.id,
-        nombre: creado.nombre,
-      };
-
-      updateConteo({
-        heRestauracionDelDia: [...conteoState.heRestauracionDelDia, simplified],
-      });
+      changeList('heRestauracionDelDia', (list) => [
+        ...list,
+        idAndName(creado),
+      ]);
       setHeRestauracion((prev) => [...prev, creado]);
     },
 
-    handleRemove: (heRestauracionId: string) => {
-      updateConteo({
-        heRestauracionDelDia: conteoState.heRestauracionDelDia.filter(
-          (h) => h.id !== heRestauracionId
-        ),
-      });
-    },
+    handleRemove: (heRestauracionId: string) =>
+      changeList('heRestauracionDelDia', without(heRestauracionId)),
 
-    handleClearAll: () => {
-      updateConteo({
-        heRestauracionDelDia: [],
-      });
-    },
+    handleClearAll: () => changeList('heRestauracionDelDia', () => []),
   };
 
   const miembrosHandlers = {
     handleAdd: (
       categoria: CategoriaPlural,
       newMiembros: MiembroSimplificado[]
-    ) => {
-      const key = categoriaKey(categoria);
-      const currentList = conteoState[key] as MiembroSimplificado[];
-      const updates: Partial<ConteoStateWithIndex> = {};
-      const newMembers = newMiembros.map((miembro) => ({
-        id: miembro.id,
-        nombre: miembro.nombre,
-      }));
+    ) =>
+      changeList(categoriaKey(categoria), (list) => [
+        ...list,
+        ...newMiembros.map(idAndName),
+      ]),
 
-      (updates as ConteoStateWithIndex)[key] = [...currentList, ...newMembers];
-      updateConteo(updates);
-    },
+    handleRemove: (categoria: CategoriaPlural, miembroId: string) =>
+      changeList(categoriaKey(categoria), without(miembroId)),
 
-    handleRemove: (categoria: CategoriaPlural, miembroId: string) => {
-      const key = categoriaKey(categoria);
-      const currentList: MiembroSimplificado[] = conteoState[
-        key
-      ] as MiembroSimplificado[];
-      const updates: Partial<ConteoStateWithIndex> = {};
-      (updates as ConteoStateWithIndex)[key] = currentList.filter(
-        (m) => m.id !== miembroId
-      );
-      updateConteo(updates);
-    },
-
-    handleClearAll: (categoria: CategoriaPlural) => {
-      const key = categoriaKey(categoria);
-      const updates: Partial<ConteoStateWithIndex> = {};
-      (updates as ConteoStateWithIndex)[key] = [];
-      updateConteo(updates);
-    },
+    handleClearAll: (categoria: CategoriaPlural) =>
+      changeList(categoriaKey(categoria), () => []),
   };
 
   const hermanosVisitasHandlers = {
@@ -167,22 +136,11 @@ export function useAsistentesDelDia({
         nombre: nuevoHermano.nombre,
         iglesia: nuevoHermano.iglesia,
       };
-
-      updateConteo({
-        hermanosVisitasDelDia: [
-          ...conteoState.hermanosVisitasDelDia,
-          hermanoVisita,
-        ],
-      });
+      changeList('hermanosVisitasDelDia', (list) => [...list, hermanoVisita]);
     },
 
-    handleRemove: (hermanoId: string) => {
-      updateConteo({
-        hermanosVisitasDelDia: conteoState.hermanosVisitasDelDia.filter(
-          (h) => h.id !== hermanoId
-        ),
-      });
-    },
+    handleRemove: (hermanoId: string) =>
+      changeList('hermanosVisitasDelDia', without(hermanoId)),
   };
 
   /** Removal from the full list of attendees, which mixes every kind. */

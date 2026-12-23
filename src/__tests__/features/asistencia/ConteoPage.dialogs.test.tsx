@@ -200,6 +200,39 @@ describe('friends dialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps who was added while a new friend was being saved', async () => {
+    let finish = (_saved: { id: string }) => {};
+    (addAmigo as jest.Mock).mockReturnValue(
+      new Promise((resolve) => (finish = resolve))
+    );
+    await open();
+    press('Agregar Amigos');
+    press('Agregar Nuevo');
+    type('Nombre del amigo', 'Amigo Dos');
+    press('Agregar');
+    closeDialog();
+    pick('Amigos', 'Amigo Uno', 'amigos');
+    await act(async () => finish({ id: 'a2' }));
+
+    expect(stored().amigosDelDia.map((a: { id: string }) => a.id)).toEqual([
+      'a1',
+      'a2',
+    ]);
+  });
+
+  it('registers a new friend with the local day in the evening', async () => {
+    await open();
+    jest.setSystemTime(new Date(`${MONDAY}T20:30:00`));
+    press('Agregar Amigos');
+    press('Agregar Nuevo');
+    type('Nombre del amigo', 'Amigo Dos');
+    await pressAndWait('Agregar');
+
+    expect(addAmigo).toHaveBeenCalledWith(
+      expect.objectContaining({ fechaRegistro: MONDAY })
+    );
+  });
+
   it('adds nobody when the new friend cannot be saved', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     (addAmigo as jest.Mock).mockRejectedValue(new Error('offline'));
@@ -287,17 +320,15 @@ describe('visitors dialog', () => {
     expect(total()).toBe('1');
   });
 
-  // Current behavior: every removal starts from the same list.
-  it('removes only the last one on "Limpiar Todo"', async () => {
+  it('removes everyone on "Limpiar Todo"', async () => {
     await open();
     press('Agregar Hermanos Visitas');
     addVisitor('Visita Uno');
     addVisitor('Visita Dos');
     press('Limpiar Todo');
 
-    expect(
-      stored().hermanosVisitasDelDia.map((h: { nombre: string }) => h.nombre)
-    ).toEqual(['Visita Uno']);
+    expect(stored().hermanosVisitasDelDia).toEqual([]);
+    expect(total()).toBe('0');
   });
 });
 

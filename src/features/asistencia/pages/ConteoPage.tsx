@@ -109,7 +109,6 @@ export default function ConteoPage() {
 
   const dialogs = useConteoDialogs();
   const handlers = useAsistentesDelDia({
-    conteoState,
     updateConteo,
     setAmigos,
     setHeRestauracion,

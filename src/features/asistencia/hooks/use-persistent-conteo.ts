@@ -14,6 +14,7 @@ import {
   getUjierSelectorValue,
   getCustomUjierString,
 } from '@/features/asistencia/utils/ujier-utils';
+import { todayISODate } from '@/shared/lib/dates';
 
 interface ConteoState {
   hermanos: number;
@@ -50,17 +51,8 @@ interface ConteoState {
 
 const STORAGE_KEY = 'conteo-persistente';
 
-// Función para obtener la fecha local en formato YYYY-MM-DD
-const getLocalDateString = () => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
 function createInitialState(): ConteoState {
-  const today = getLocalDateString();
+  const today = todayISODate();
   return {
     hermanos: 0,
     hermanas: 0,
@@ -69,7 +61,7 @@ function createInitialState(): ConteoState {
     amigosCount: 0,
     heRestauracionCount: 0,
     hermanosVisitasCount: 0,
-    fecha: today, // Usar función local en lugar de toISOString()
+    fecha: today,
     tipoServicio: getServicioPorFecha(today),
     servicioElegidoManualmente: false,
     ujierSeleccionado: '',
@@ -104,7 +96,7 @@ export function usePersistentConteo() {
       if (saved) {
         const parsedState = JSON.parse(saved);
         // Verificar que la fecha guardada sea de hoy, si no, resetear
-        const today = getLocalDateString(); // Usar función local
+        const today = todayISODate(); // Usar función local
         if (parsedState.fecha === today) {
           setConteoState(parsedState);
         } else {
@@ -149,9 +141,19 @@ export function usePersistentConteo() {
   }, [conteoState, isLoaded]);
 
   // Función para actualizar el estado
-  const updateConteo = useCallback((updates: Partial<ConteoState>) => {
-    setConteoState((prev) => ({ ...prev, ...updates }));
-  }, []);
+  const updateConteo = useCallback(
+    (
+      updates:
+        | Partial<ConteoState>
+        | ((current: ConteoState) => Partial<ConteoState>)
+    ) => {
+      setConteoState((prev) => ({
+        ...prev,
+        ...(typeof updates === 'function' ? updates(prev) : updates),
+      }));
+    },
+    []
+  );
 
   // Función para resetear el conteo
   const resetConteo = useCallback(() => {
