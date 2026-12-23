@@ -27,6 +27,7 @@ import {
   Save,
   Trash2,
 } from 'lucide-react';
+import { useModulePermissions } from '@/shared/hooks/use-permisos';
 import { getAmigoById, updateAmigo, deleteAmigo } from '@/shared/lib/utils';
 
 interface AmigoDetail {
@@ -42,6 +43,7 @@ const AmigoDetail = () => {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
+  const { canEdit, canDelete } = useModulePermissions('amigos');
   const [amigo, setAmigo] = useState<AmigoDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -216,15 +218,17 @@ const AmigoDetail = () => {
               <span className="truncate">Información Personal</span>
             </CardTitle>
             {!isEditing ? (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => setIsEditing(true)}
-                className="h-10 sm:h-12 px-4 sm:px-6 rounded-lg sm:rounded-xl font-semibold text-sm sm:text-base w-full sm:w-auto"
-              >
-                <Edit3 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Editar
-              </Button>
+              canEdit && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setIsEditing(true)}
+                  className="h-10 sm:h-12 px-4 sm:px-6 rounded-lg sm:rounded-xl font-semibold text-sm sm:text-base w-full sm:w-auto"
+                >
+                  <Edit3 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                  Editar
+                </Button>
+              )
             ) : (
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
                 <Button
@@ -402,45 +406,47 @@ const AmigoDetail = () => {
             <span className="sm:hidden">Volver</span>
           </Button>
 
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="destructive"
-                className="w-full rounded-lg sm:rounded-xl py-3 sm:py-4 md:py-5 h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg font-semibold order-1 sm:order-2"
-                disabled={isDeleting}
-              >
-                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-1 sm:mr-2" />
-                {isDeleting ? 'Eliminando...' : 'Eliminar'}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="sm:max-w-md w-[95vw] sm:w-full mx-auto">
-              <AlertDialogHeader className="text-center">
-                <div className="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
-                  <Trash2 className="w-6 h-6 sm:w-8 sm:h-8 text-red-600" />
-                </div>
-                <AlertDialogTitle className="text-lg sm:text-xl font-bold text-gray-800">
-                  ¿Eliminar amigo?
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-sm sm:text-base text-gray-600 mt-2">
-                  Esta acción no se puede deshacer. Se eliminará permanentemente
-                  la información de{' '}
-                  <strong className="text-gray-800">{amigo.nombre}</strong> de
-                  la base de datos.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-3 mt-4 sm:mt-6">
-                <AlertDialogCancel className="w-full sm:w-auto h-10 sm:h-12 text-sm sm:text-base font-semibold rounded-lg sm:rounded-xl order-2 sm:order-1">
-                  Cancelar
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={handleDelete}
-                  className="w-full sm:w-auto bg-red-600 hover:bg-red-700 h-10 sm:h-12 text-sm sm:text-base font-semibold rounded-lg sm:rounded-xl order-1 sm:order-2"
+          {canDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  className="w-full rounded-lg sm:rounded-xl py-3 sm:py-4 md:py-5 h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg font-semibold order-1 sm:order-2"
+                  disabled={isDeleting}
                 >
-                  Eliminar
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                  <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-1 sm:mr-2" />
+                  {isDeleting ? 'Eliminando...' : 'Eliminar'}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="sm:max-w-md w-[95vw] sm:w-full mx-auto">
+                <AlertDialogHeader className="text-center">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                    <Trash2 className="w-6 h-6 sm:w-8 sm:h-8 text-red-600" />
+                  </div>
+                  <AlertDialogTitle className="text-lg sm:text-xl font-bold text-gray-800">
+                    ¿Eliminar amigo?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="text-sm sm:text-base text-gray-600 mt-2">
+                    Esta acción no se puede deshacer. Se eliminará
+                    permanentemente la información de{' '}
+                    <strong className="text-gray-800">{amigo.nombre}</strong> de
+                    la base de datos.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-3 mt-4 sm:mt-6">
+                  <AlertDialogCancel className="w-full sm:w-auto h-10 sm:h-12 text-sm sm:text-base font-semibold rounded-lg sm:rounded-xl order-2 sm:order-1">
+                    Cancelar
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    className="w-full sm:w-auto bg-red-600 hover:bg-red-700 h-10 sm:h-12 text-sm sm:text-base font-semibold rounded-lg sm:rounded-xl order-1 sm:order-2"
+                  >
+                    Eliminar
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
     </div>

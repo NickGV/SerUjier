@@ -14,7 +14,12 @@ const config: Config = {
     '^@/shared/(.*)$': '<rootDir>/src/shared/$1',
   },
   transformIgnorePatterns: ['/node_modules/(?!(exceljs)/)'],
-  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/'],
+  testPathIgnorePatterns: [
+    '<rootDir>/node_modules/',
+    '<rootDir>/.next/',
+    // Need the emulator: pnpm test:rules
+    '<rootDir>/src/__tests__/rules/',
+  ],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',

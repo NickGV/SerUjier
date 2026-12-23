@@ -1,26 +1,195 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed data model
+// ===============================================================
+//
+// usuarios/{uid}        nombre, rol (admin | directiva | ujier), activo, fechaCreacion,
+//                       sesionesDesde (ms; sign-ins before it are not valid)
+// permisos/{uid}        userId, permisos (list, see src/shared/types/permisos.ts),
+//                       updatedAt, updatedBy
+// amigos/{id}           nombre*, telefono, direccion, notas, fechaRegistro, migratedFrom
+// heRestauracion/{id}   nombre*, telefono, notas, fechaRegistro
+// miembros/{id}         nombre*, categoria*, esMiembro*, telefono, notas, fechaRegistro
+// historial/{id}        one saved attendance count: every field in isValidConteo()*
+//
+// (*) required on create. Dates are strings, as the app writes them.
+//
+// ===============================================================
+// Who can do what
+// ===============================================================
+//
+// The server signs users in, and is the only writer of usuarios and permisos:
+// the Admin SDK skips these rules. The token only says who the user is and when
+// they signed in. Role, status and permissions are read on every request, so a
+// change applies at once. getActiveUser in src/shared/lib/auth.ts makes the
+// same checks for the server.
+//
+// Taking attendance needs no extra permission: every role reads the lists, adds
+// people found missing and saves the count.
+//
+// Changes here are covered by `pnpm test:rules`.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /ujieres/{ujierId} {
-      allow read, write: if request.auth != null; // Allow authenticated users to read and write ujieres
+    // ---------------------------------------------------------------
+    // Access
+    // ---------------------------------------------------------------
+
+    function account() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
     }
 
-    match /amigos/{amigosId} {
-      allow read, write: if request.auth != null; // Allow authenticated users to read and write Amigos
+    function hasRole(roles) {
+      let user = account();
+      let role = user.get('rol', 'ujier');
+      return role in roles
+        && (role == 'admin' || user.get('activo', true) != false)
+        && request.auth.token.get('inicioSesion', 0) >= user.get('sesionesDesde', 0);
     }
 
-    match /heRestauracion/{heRestauracionId} {
-      allow read, write: if request.auth != null; // Allow authenticated users to read and write heRestauracion
+    function isUser() {
+      return hasRole(['admin', 'directiva', 'ujier']);
+    }
+
+    function isOwner(userId) {
+      return isUser() && request.auth.uid == userId;
+    }
+
+    // Admins have every permission
+    function can(permission) {
+      return hasRole(['admin']) || (isUser() && permission in
+        get(/databases/$(database)/documents/permisos/$(request.auth.uid)).data.permisos);
+    }
+
+    // ---------------------------------------------------------------
+    // Data
+    // ---------------------------------------------------------------
+
+    // Fields this write sets, changes or removes. Documents from earlier
+    // versions hold other fields and types, so untouched fields are not checked.
+    function changed() {
+      return resource == null
+        ? request.resource.data.keys().toSet()
+        : request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function hasRequired(fields) {
+      return resource != null || request.resource.data.keys().hasAll(fields);
+    }
+
+    function isText(field, min, max) {
+      return !(field in changed()) || (request.resource.data[field] is string
+        && request.resource.data[field].size() >= min
+        && request.resource.data[field].size() <= max);
+    }
+
+    function isOneOf(field, values) {
+      return !(field in changed()) || request.resource.data[field] in values;
+    }
+
+    function isCount(field) {
+      return !(field in changed()) || (request.resource.data[field] is number
+        && request.resource.data[field] >= 0
+        && request.resource.data[field] <= 100000);
+    }
+
+    // Rules cannot loop, so the items of a list are not checked
+    function isList(field, min, max) {
+      return !(field in changed()) || (request.resource.data[field] is list
+        && request.resource.data[field].size() >= min
+        && request.resource.data[field].size() <= max);
+    }
+
+    function isValidPersona(otherFields) {
+      return changed().hasOnly(
+          ['nombre', 'telefono', 'notas', 'fechaRegistro'].concat(otherFields))
+        && hasRequired(['nombre'])
+        && isText('nombre', 1, 200)
+        && isText('telefono', 0, 50)
+        && isText('notas', 0, 5000)
+        && isText('fechaRegistro', 0, 40);
+    }
+
+    function isValidAmigo() {
+      return isValidPersona(['direccion', 'migratedFrom'])
+        && isText('direccion', 0, 500)
+        && isOneOf('migratedFrom', ['visitas', 'simpatizantes', null]);
+    }
+
+    function isValidMiembro() {
+      return isValidPersona(['categoria', 'esMiembro'])
+        && hasRequired(['categoria', 'esMiembro'])
+        && isOneOf('categoria', ['hermano', 'hermana', 'nino', 'adolescente'])
+        && isOneOf('esMiembro', [true, false]);
+    }
+
+    function isValidConteo() {
+      let fields = ['fecha', 'servicio', 'ujier', 'hermanos', 'hermanas',
+        'ninos', 'adolescentes', 'amigos', 'heRestauracion', 'hermanosVisitas',
+        'total', 'amigosAsistieron', 'miembrosAsistieron',
+        'hermanosVisitasAsistieron'];
+      return changed().hasOnly(fields)
+        && hasRequired(fields)
+        && (!('fecha' in changed())
+          || request.resource.data.fecha.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && isText('servicio', 1, 100)
+        && isList('ujier', 1, 100)
+        && isCount('hermanos')
+        && isCount('hermanas')
+        && isCount('ninos')
+        && isCount('adolescentes')
+        && isCount('amigos')
+        && isCount('heRestauracion')
+        && isCount('hermanosVisitas')
+        && isCount('total')
+        && isList('amigosAsistieron', 0, 5000)
+        && isList('hermanosVisitasAsistieron', 0, 5000)
+        && (!('miembrosAsistieron' in changed())
+          || request.resource.data.miembrosAsistieron.keys().hasOnly(
+            ['hermanos', 'hermanas', 'ninos', 'adolescentes', 'heRestauracion']));
+    }
+
+    // ---------------------------------------------------------------
+    // Collections. Anything not listed here is denied.
+    // ---------------------------------------------------------------
+
+    match /usuarios/{userId} {
+      allow read: if isUser();
+      allow write: if false;
+    }
+
+    match /permisos/{userId} {
+      allow read: if isOwner(userId) || hasRole(['admin']);
+      allow write: if false;
+    }
+
+    match /amigos/{amigoId} {
+      allow read: if isUser();
+      allow create: if isUser() && isValidAmigo();
+      allow update: if can('amigos.edit') && isValidAmigo();
+      allow delete: if can('amigos.delete');
+    }
+
+    match /heRestauracion/{personaId} {
+      allow read: if isUser();
+      allow create: if isUser() && isValidPersona([]);
+      allow update: if can('heRestauracion.edit') && isValidPersona([]);
+      allow delete: if can('heRestauracion.delete');
     }
 
     match /miembros/{miembroId} {
-      allow read, write: if request.auth != null; // Allow authenticated users to read and write miembros
+      allow read: if isUser();
+      allow create: if can('miembros.create') && isValidMiembro();
+      allow update: if can('miembros.edit') && isValidMiembro();
+      allow delete: if can('miembros.delete');
     }
 
-    match /conteo/{conteoId} {
-      allow read, write: if request.auth != null; // Allow authenticated users to read and write conteo
+    match /historial/{conteoId} {
+      allow read: if hasRole(['directiva']) || can('historial.view');
+      allow create: if isUser() && isValidConteo();
+      allow update: if hasRole(['admin', 'directiva']) && isValidConteo();
+      allow delete: if can('historial.delete');
     }
-
-    // Additional rules can be added here as needed
   }
 }

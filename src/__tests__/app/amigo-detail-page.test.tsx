@@ -1,0 +1,45 @@
+import { render, screen } from '@testing-library/react';
+import AmigoDetail from '@/app/(dashboard)/amigos/[id]/page';
+
+const mockPermissions = { canEdit: false, canDelete: false };
+
+jest.mock('next/navigation', () => ({
+  useParams: () => ({ id: 'a1' }),
+  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+}));
+jest.mock('@/shared/hooks/use-permisos', () => ({
+  useModulePermissions: () => mockPermissions,
+}));
+jest.mock('@/shared/lib/utils', () => ({
+  ...jest.requireActual('@/shared/lib/utils'),
+  getAmigoById: async () => ({ id: 'a1', nombre: 'Eva', fechaRegistro: '' }),
+}));
+
+const buttons = async (permissions: typeof mockPermissions) => {
+  Object.assign(mockPermissions, permissions);
+  render(<AmigoDetail />);
+  await screen.findByRole('button', { name: /volver/i });
+  return {
+    edit: screen.queryByRole('button', { name: 'Editar' }) !== null,
+    remove: screen.queryByRole('button', { name: 'Eliminar' }) !== null,
+  };
+};
+
+describe('friend detail page', () => {
+  it.each([
+    [
+      { canEdit: false, canDelete: false },
+      { edit: false, remove: false },
+    ],
+    [
+      { canEdit: true, canDelete: false },
+      { edit: true, remove: false },
+    ],
+    [
+      { canEdit: false, canDelete: true },
+      { edit: false, remove: true },
+    ],
+  ])('with %j offers %j', async (permissions, expected) => {
+    expect(await buttons(permissions)).toEqual(expected);
+  });
+});
