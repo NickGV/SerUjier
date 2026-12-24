@@ -52,30 +52,28 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           };
 
           setUser(userInfo);
-          localStorage.setItem('currentUser', JSON.stringify(userInfo));
         } else {
           if (data.user) {
             // Cookie que quedó de un cierre de sesión que no llegó al servidor
             await endSession();
           }
           setUser(null);
-          localStorage.removeItem('currentUser');
         }
       } else {
         // No hay sesión válida
         setUser(null);
-        localStorage.removeItem('currentUser');
       }
     } catch (error) {
       console.error('Error verificando sesión:', error);
       setUser(null);
-      localStorage.removeItem('currentUser');
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
+    // Earlier versions kept a copy of the user here that nothing read
+    localStorage.removeItem('currentUser');
     checkUserSession();
     return onSignedOut(() => setUser(null));
   }, []);
@@ -83,20 +81,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     await endSession();
     setUser(null);
-    localStorage.removeItem('currentUser');
     window.location.href = '/login';
   };
 
   const value = {
     user,
-    setUser: (newUser: User | null) => {
-      setUser(newUser);
-      if (newUser) {
-        localStorage.setItem('currentUser', JSON.stringify(newUser));
-      } else {
-        localStorage.removeItem('currentUser');
-      }
-    },
+    setUser,
     logout,
     isLoading,
     refreshUser: checkUserSession,
