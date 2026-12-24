@@ -66,6 +66,15 @@ describe('UserProvider', () => {
     expect(await screen.findByText('Ana')).toBeInTheDocument();
   });
 
+  it('keeps nothing about the user in the browser storage', async () => {
+    localStorage.setItem('currentUser', '{"id":"u1","nombre":"Old"}');
+    mockFirebaseAuth.currentUser = { uid: 'u1' };
+    renderProbe();
+    await screen.findByText('Ana');
+
+    expect(localStorage.getItem('currentUser')).toBeNull();
+  });
+
   it.each([
     ['is signed out of Firebase', null],
     ['is signed in to Firebase as someone else', { uid: 'u2' }],
