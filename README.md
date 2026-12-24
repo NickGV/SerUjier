@@ -116,7 +116,13 @@ En el navegador, solo `src/shared/firebase/collection.ts` llama a Firestore. El 
 
 `firestore.rules` describe el modelo de datos y quién puede leer o escribir cada colección. `pnpm test:rules` lo prueba por colección y rol.
 
-**Fusionar un cambio en las reglas no las publica.** Hay que publicarlas aparte, desde la consola de Firebase (Firestore Database → Reglas).
+**Fusionar un cambio en las reglas no las publica.** Hay que publicarlas aparte. Desde la terminal, con la sesión de `firebase login` y el proyecto elegido con `--project <id>`:
+
+```bash
+pnpm dlx firebase-tools deploy --only firestore:rules --project <id>
+```
+
+`--only firestore:rules` es necesario: sin él, `firebase deploy` también publicaría `hosting`, y la app se sirve desde Vercel. También se pueden pegar en la consola de Firebase (Firestore Database → Reglas).
 
 ## Scripts
 
