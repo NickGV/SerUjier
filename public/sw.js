@@ -2,7 +2,7 @@
 // SerUjier Service Worker - PWA Avanzado
 // ============================================================================
 
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const CACHE_PREFIX = "serujier";
 const CACHE_NAME = `${CACHE_PREFIX}-static-v${VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-v${VERSION}`;
@@ -69,7 +69,8 @@ const isCacheable = (request) => {
   return (
     url.protocol.startsWith("http") &&
     request.method === "GET" &&
-    !url.pathname.startsWith("/api/auth/") // No cachear autenticación
+    !url.pathname.startsWith("/api/auth/") && // No cachear autenticación
+    !url.pathname.startsWith("/api/usuarios") // Ni los datos de las cuentas
   );
 };
 
@@ -208,12 +209,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Estrategia para Firebase/Firestore - Network Only con retry
+  // Firebase/Firestore: sin interceptar. El SDK necesita la respuesta real, con
+  // su código de estado, para distinguir un permiso denegado de una red caída.
   if (
     url.hostname.includes("firestore.googleapis.com") ||
     url.hostname.includes("firebase")
   ) {
-    event.respondWith(handleFirebaseRequest(request));
     return;
   }
 
@@ -254,24 +255,6 @@ self.addEventListener("fetch", (event) => {
   // Estrategia por defecto - Network First
   event.respondWith(handleDefaultRequest(request));
 });
-
-// Firebase: Network Only con retry y queue
-const handleFirebaseRequest = async (request) => {
-  try {
-    const response = await fetch(request);
-    if (response.ok) {
-      return response;
-    }
-    throw new Error(`Firebase request failed: ${response.status}`);
-  } catch (error) {
-    logError("Firebase request failed:", error);
-    // Guardar en cola para sincronización posterior
-    if (request.method === "POST" || request.method === "PUT") {
-      queueFailedRequest(request);
-    }
-    throw error;
-  }
-};
 
 // API: Network First con cache temporal
 const handleApiRequest = async (request) => {
@@ -360,7 +343,11 @@ const handleNavigationRequest = async (request) => {
   } catch (error) {
     log("Navigation network failed, trying cache:", request.url);
     const cachedResponse = await cache.match(request);
-    if (cachedResponse) {
+    // Una copia vieja ejecutaría una versión anterior de la app
+    if (
+      cachedResponse &&
+      !isCacheExpired(cachedResponse, CACHE_EXPIRATION.runtime)
+    ) {
       return cachedResponse;
     }
 
@@ -404,18 +391,6 @@ const handleDefaultRequest = async (request) => {
 // ============================================================================
 // SINCRONIZACIÓN EN BACKGROUND
 // ============================================================================
-
-const queueFailedRequest = (request) => {
-  const requestData = {
-    url: request.url,
-    method: request.method,
-    headers: [...request.headers.entries()],
-    timestamp: Date.now(),
-  };
-
-  failedRequests.push(requestData);
-  log("Request queued for sync:", requestData);
-};
 
 self.addEventListener("sync", (event) => {
   log("Background sync event:", event.tag);
