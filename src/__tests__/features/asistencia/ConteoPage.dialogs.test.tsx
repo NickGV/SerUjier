@@ -90,7 +90,7 @@ function pick(label: string, nombre: string, itemsName: string) {
 function addVisitor(nombre: string, iglesia = '') {
   press('Agregar Hermano Visita');
   type('Nombre del hermano visitante', nombre);
-  type('Nombre de la iglesia visitante', iglesia);
+  type('IPUC del hermano visitante', iglesia);
   press('Agregar');
 }
 
@@ -313,6 +313,7 @@ describe('visitors dialog', () => {
       },
       { id: expect.stringMatching(/^hv-/), nombre: 'Visita Dos' },
     ]);
+    expect(dialog().getByText('IPUC: Central')).toBeInTheDocument();
     const card = dialog()
       .getByText('Visita Uno')
       .closest('div.justify-between');
@@ -405,7 +406,7 @@ describe('consecutive service', () => {
       dialog().getByText('Base del servicio anterior (1)')
     ).toBeInTheDocument();
     expect(dialog().getByText('Visita Uno')).toBeInTheDocument();
-    expect(dialog().getByText('Iglesia: Central')).toBeInTheDocument();
+    expect(dialog().getByText('IPUC: Central')).toBeInTheDocument();
     expect(dialog().getByText('0 agregados')).toBeInTheDocument();
     expect(
       dialog().queryByRole('button', { name: 'Limpiar Todo' })

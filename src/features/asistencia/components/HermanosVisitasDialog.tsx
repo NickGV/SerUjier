@@ -97,7 +97,7 @@ export function HermanosVisitasDialog({
                           </p>
                           {hermanoVisita.iglesia && (
                             <p className="text-xs text-blue-600 truncate">
-                              Iglesia: {hermanoVisita.iglesia}
+                              IPUC: {hermanoVisita.iglesia}
                             </p>
                           )}
                         </div>
@@ -158,7 +158,7 @@ export function HermanosVisitasDialog({
                                 </h3>
                                 {hermanoVisita.iglesia && (
                                   <p className="text-xs text-gray-600 mt-0.5 truncate">
-                                    Iglesia: {hermanoVisita.iglesia}
+                                    IPUC: {hermanoVisita.iglesia}
                                   </p>
                                 )}
                                 <Badge
@@ -265,10 +265,10 @@ export function HermanosVisitasDialog({
 
                 <div>
                   <label className="text-sm font-medium text-gray-700 mb-2 block">
-                    Iglesia
+                    IPUC
                   </label>
                   <Input
-                    placeholder="Nombre de la iglesia visitante"
+                    placeholder="IPUC del hermano visitante"
                     value={newHermanoVisita.iglesia}
                     onChange={(e) =>
                       setNewHermanoVisita({
@@ -284,7 +284,7 @@ export function HermanosVisitasDialog({
                     }}
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Opcional: De qué iglesia nos visita
+                    Opcional: De qué IPUC nos visita
                   </p>
                 </div>
               </div>
