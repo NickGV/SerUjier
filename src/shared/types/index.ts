@@ -72,7 +72,7 @@ export interface DatosServicioBase {
   servicio: string;
   amigosAsistieron: Array<MiembroSimplificado>;
   miembrosAsistieron: MiembrosAsistieron;
-  hermanosVisitasAsistieron: Array<MiembroSimplificado>;
+  hermanosVisitasAsistieron: Array<MiembroSimplificado & { iglesia?: string }>;
 }
 
 export type ApiResponse<T> = {

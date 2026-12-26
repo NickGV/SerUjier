@@ -19,6 +19,7 @@ export function HermanosVisitasDialog({
   isOpen,
   onClose,
   hermanosVisitasDelDia,
+  baseHermanosVisitas,
   onAddHermanoVisita,
   onRemoveHermanoVisita,
 }: HermanosVisitasDialogProps) {
@@ -75,6 +76,43 @@ export function HermanosVisitasDialog({
         <div className="flex-1 overflow-hidden flex flex-col space-y-4">
           {!showNewForm ? (
             <>
+              {/* Hermanos visitas del servicio anterior */}
+              {baseHermanosVisitas.length > 0 && (
+                <div className="shrink-0">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-sm font-semibold text-blue-700 flex items-center gap-1">
+                      <CheckCircle className="w-4 h-4" />
+                      Base del servicio anterior ({baseHermanosVisitas.length})
+                    </h4>
+                  </div>
+                  <div className="max-h-40 overflow-y-auto space-y-1 pr-1 border rounded-lg p-3 bg-blue-50/50">
+                    {baseHermanosVisitas.map((hermanoVisita) => (
+                      <div
+                        key={hermanoVisita.id}
+                        className="flex items-center justify-between p-2 bg-blue-50 rounded text-sm border border-blue-200"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-blue-800 truncate">
+                            {hermanoVisita.nombre}
+                          </p>
+                          {hermanoVisita.iglesia && (
+                            <p className="text-xs text-blue-600 truncate">
+                              Iglesia: {hermanoVisita.iglesia}
+                            </p>
+                          )}
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className="bg-blue-100 text-blue-700 text-xs"
+                        >
+                          Base
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Hermanos visitas ya agregados */}
               {hermanosVisitasDelDia.length > 0 && (
                 <div className="shrink-0">
@@ -152,19 +190,20 @@ export function HermanosVisitasDialog({
               )}
 
               {/* Vista vacía o información */}
-              {hermanosVisitasDelDia.length === 0 && (
-                <div className="flex-1 flex items-center justify-center">
-                  <div className="text-center text-gray-500 py-8">
-                    <Users className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                    <p className="text-sm mb-2">
-                      No hay hermanos visitas agregados
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      Los hermanos visitas son hermanos de otras iglesias
-                    </p>
+              {hermanosVisitasDelDia.length === 0 &&
+                baseHermanosVisitas.length === 0 && (
+                  <div className="flex-1 flex items-center justify-center">
+                    <div className="text-center text-gray-500 py-8">
+                      <Users className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                      <p className="text-sm mb-2">
+                        No hay hermanos visitas agregados
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        Los hermanos visitas son hermanos de otras iglesias
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
               {/* Botones de acción */}
               <div className="shrink-0 pt-3 border-t space-y-2">

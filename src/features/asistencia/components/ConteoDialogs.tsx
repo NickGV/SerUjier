@@ -147,6 +147,11 @@ export function ConteoDialogs({
         isOpen={dialogs.showHermanosVisitasDialog}
         onClose={dialogs.closeHermanosVisitas}
         hermanosVisitasDelDia={conteoState.hermanosVisitasDelDia}
+        baseHermanosVisitas={
+          conteoState.modoConsecutivo
+            ? datosServicioBase?.hermanosVisitasAsistieron || []
+            : []
+        }
         onAddHermanoVisita={hermanosVisitasHandlers.handleAdd}
         onRemoveHermanoVisita={hermanosVisitasHandlers.handleRemove}
       />
