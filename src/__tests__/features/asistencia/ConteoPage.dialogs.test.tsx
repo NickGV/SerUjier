@@ -391,6 +391,31 @@ describe('consecutive service', () => {
       closeDialog();
     }
   });
+
+  it('shows the visitors of the first service, without removing them', async () => {
+    await open(SUNDAY);
+    press('Agregar Hermanos Visitas');
+    addVisitor('Visita Uno', 'Central');
+    press('Cerrar');
+    await pressAndWait('Guardar conteo de asistencia');
+    press('Sí, Continuar con Dominical');
+
+    press('Agregar Hermanos Visitas');
+    expect(
+      dialog().getByText('Base del servicio anterior (1)')
+    ).toBeInTheDocument();
+    expect(dialog().getByText('Visita Uno')).toBeInTheDocument();
+    expect(dialog().getByText('Iglesia: Central')).toBeInTheDocument();
+    expect(dialog().getByText('0 agregados')).toBeInTheDocument();
+    expect(
+      dialog().queryByRole('button', { name: 'Limpiar Todo' })
+    ).not.toBeInTheDocument();
+
+    addVisitor('Visita Dos');
+    press('Limpiar Todo');
+    expect(dialog().getByText('Visita Uno')).toBeInTheDocument();
+    expect(total()).toBe('1');
+  });
 });
 
 describe('date and service', () => {

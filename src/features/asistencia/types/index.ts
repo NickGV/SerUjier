@@ -131,6 +131,8 @@ export interface AsistentesDialogProps extends ConteoDialogProps {
 
 export interface HermanosVisitasDialogProps extends ConteoDialogProps {
   hermanosVisitasDelDia: HermanoVisita[];
+  /** Visitors of the previous service, in consecutive mode. */
+  baseHermanosVisitas: HermanoVisita[];
   onAddHermanoVisita: (hermano: { nombre: string; iglesia?: string }) => void;
   onRemoveHermanoVisita: (id: string) => void;
 }
