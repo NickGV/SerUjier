@@ -47,19 +47,15 @@ describe('checkPassword', () => {
     expect(await checkPassword('ana', 'vieja', old)).toBe(false);
   });
 
-  it('replaces a reversible password with a real hash', async () => {
+  it('rejects a password stored in the first format', async () => {
     const old = reversible('vieja');
     addUser('ana', old);
+    store.set('credenciales/eva', { hash: reversible('vieja') });
 
-    expect(await checkPassword('ana', 'otra', old)).toBe(false);
+    expect(await checkPassword('ana', 'vieja', old)).toBe(false);
+    expect(await checkPassword('eva', 'vieja')).toBe(false);
     expect(store.has('credenciales/ana')).toBe(false);
-    expect(await checkPassword('ana', 'vieja', old)).toBe(true);
-    expect(store.get('credenciales/ana')).toEqual({
-      hash: expect.stringMatching(/^\$2/),
-      updatedAt: expect.any(String),
-    });
-    expect(store.get('usuarios/ana')).toEqual({ nombre: 'ana' });
-    expect(await checkPassword('ana', 'vieja')).toBe(true);
+    expect(store.get('usuarios/ana')).toEqual({ nombre: 'ana', password: old });
   });
 
   it('rejects everything for a user without a password', async () => {
