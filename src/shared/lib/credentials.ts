@@ -35,10 +35,6 @@ export async function setPassword(
 export const deletePassword = (batch: WriteBatch, uid: string) =>
   batch.delete(credencialDoc(uid)).delete(attemptsDoc(uid));
 
-/** The first version stored a reversible encoding instead of a hash. */
-const encodeReversible = (password: string) =>
-  Buffer.from(`${password}ujier_salt_2025`, 'utf8').toString('base64');
-
 /** `oldHash` is the one still in `usuarios`, if it was not moved yet. */
 export async function checkPassword(
   uid: string,
@@ -46,26 +42,10 @@ export async function checkPassword(
   oldHash?: unknown
 ): Promise<boolean> {
   const stored = (await credencialDoc(uid).get()).data()?.hash ?? oldHash;
-  if (typeof stored !== 'string') {
+  if (typeof stored !== 'string' || !stored.startsWith('$2')) {
     return false;
   }
-  if (stored.startsWith('$2')) {
-    return bcrypt.compare(password, stored);
-  }
-  if (stored !== encodeReversible(password)) {
-    return false;
-  }
-
-  try {
-    const batch = adminDb.batch();
-    await setPassword(batch, uid, password);
-    batch.update(usuarioDoc(uid), withoutOldHash);
-    await batch.commit();
-  } catch (error) {
-    // The password was right: the next sign-in tries again
-    console.error('Error upgrading a stored password:', error);
-  }
-  return true;
+  return bcrypt.compare(password, stored);
 }
 
 /**
