@@ -5,6 +5,7 @@ import {
   getHistorialRecordById,
   type HistorialRecord,
 } from '@/shared/firebase';
+import { normalizeHistorialRecord } from '@/shared/lib/historial-stats';
 import { type DatosServicioBase } from '@/shared/types';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -64,7 +65,8 @@ export function useConteoEditMode({
         try {
           setLoadingEdit(true);
           const historialRecord = await getHistorialRecordById(editId);
-          loadHistorialData(historialRecord, editId);
+          // Older records name the friends `simpatizantes`
+          loadHistorialData(normalizeHistorialRecord(historialRecord), editId);
           toast.success('Datos cargados para edición');
         } catch (error) {
           console.error('Error cargando registro para edición:', error);
