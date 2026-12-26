@@ -366,6 +366,28 @@ describe('editing a saved record', () => {
     expect(push).toHaveBeenCalledWith('/historial');
   });
 
+  it('keeps the friends of a record saved before they were called that', async () => {
+    const legacy = {
+      amigos: undefined,
+      amigosAsistieron: undefined,
+      simpatizantes: 2,
+      simpatizantesAsistieron: [{ id: 'a1', nombre: 'Amigo Uno' }],
+      total: 8,
+    } as unknown as Partial<HistorialRecord>;
+    await openRecord(legacy);
+    expect(total()).toBe('8');
+    await pressAndWait('Actualizar registro');
+
+    expect(update).toHaveBeenCalledWith(
+      'r1',
+      expect.objectContaining({
+        amigos: 2,
+        amigosAsistieron: [{ id: 'a1', nombre: 'Amigo Uno' }],
+        total: 8,
+      })
+    );
+  });
+
   it('is over once it is saved', async () => {
     await openRecord({ fecha: MONDAY });
     await pressAndWait('Actualizar registro');
