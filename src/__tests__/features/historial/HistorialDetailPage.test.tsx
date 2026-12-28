@@ -303,6 +303,34 @@ it.each([
   );
 });
 
+describe('with attendees entered only as a number', () => {
+  beforeEach(() =>
+    mockGetRecord.mockResolvedValue({ ...record, simpatizantes: 6, total: 9 })
+  );
+
+  it('counts them in the attendees figure and lists only the names', async () => {
+    await open();
+    const label = screen.getByText('Asistentes');
+    expect(label.parentElement?.nextElementSibling).toHaveTextContent(/^9$/);
+    expect(shown()).toHaveLength(8);
+  });
+
+  it('counts them in the CSV', async () => {
+    await open();
+    await chooseExport('CSV', 0);
+    const [blob] = jest.mocked(downloadBlob).mock.calls[0];
+    expect(await readText(blob)).toContain('\nAsistentes,9\nFaltantes,4');
+  });
+
+  it('counts them in the PDF', async () => {
+    await open();
+    await chooseExport('PDF', 3);
+    expect(mockBuildConteoPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ asistentesCount: 9, faltantesCount: 4 })
+    );
+  });
+});
+
 it.each([
   [0, mockBuildDetailWorkbook, 'Error al generar el archivo'],
   [3, mockBuildConteoWorkbook, 'Error al generar el archivo de conteo'],
