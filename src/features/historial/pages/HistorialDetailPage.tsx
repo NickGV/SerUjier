@@ -76,7 +76,7 @@ function ServicioHistorialContent() {
 
       {/* Estadísticas rápidas */}
       <AttendanceCounts
-        asistentes={asistentes.length}
+        asistentes={record.total}
         faltantes={faltantes.length}
       />
 

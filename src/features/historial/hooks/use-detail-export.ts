@@ -42,7 +42,7 @@ export function useDetailExport(
         totalesPorCategoria: totalesPorCategoria(record),
         totalAsistentes: record.total,
         totalFaltantes: faltantes.length,
-        asistentesCount: asistentes.length,
+        asistentesCount: record.total,
         faltantesCount: faltantes.length,
       };
 
